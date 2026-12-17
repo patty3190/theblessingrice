@@ -102,7 +102,7 @@
     const free = (over) => over > 0 ? `，滿 ${money(over)} 免運` : '';
     if (settings.enable_711) o.push(['711', '7-11 取貨', `運費 ${money(settings.fee_711)}${free(settings.free_711_over)}・限重 ${settings.kg_711} 公斤`]);
     if (settings.enable_home) o.push(['home', '宅配到府', `運費 ${money(settings.fee_home)}${free(settings.free_shipping_over)}・限重 ${settings.kg_home} 公斤`]);
-    if (settings.enable_pickup) o.push(['pickup', '到加工場自取', settings.fee_pickup ? `運費 ${money(settings.fee_pickup)}` : '免運費']);
+    if (settings.enable_pickup) o.push(['pickup', '到加工場自取', '需聯繫小編確認取貨時間']);
     return o;
   }
   // 付款方式依取貨方式而定：貨到付款只限宅配、現金只限自取
@@ -137,6 +137,7 @@
       <label class="field">手機<small>查詢訂單時會用到</small><input name="phone" type="tel" autocomplete="tel" required inputmode="tel" placeholder="09xx-xxx-xxx"></label>
       <label class="field">Email（選填）<input name="email" type="email" autocomplete="email"></label>
       <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">取貨方式</legend><div class="opts">${radios('ship_method', shipOpts())}</div></fieldset>
+      <div class="ok-box" id="pickupNote" hidden></div>
       <label class="field" id="detailField"><span id="detailLabel">取貨門市</span><small id="detailHint"></small><input name="ship_detail" maxlength="200"><div id="cvsBox"></div></label>
       <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">付款方式</legend><div class="opts" id="payOpts"></div></fieldset>
       <label class="field">備註（選填）<textarea name="note" maxlength="500" placeholder="例如：送禮用、希望收件時間"></textarea></label>
@@ -152,6 +153,8 @@
     const ship = (f.ship_method && f.ship_method.value) || '711';
     const df = $('detailField');
     df.hidden = ship === 'pickup';
+    const pn = $('pickupNote'); pn.hidden = ship !== 'pickup';
+    if (ship === 'pickup' && !pn.innerHTML) pn.innerHTML = `取貨地點：${esc(settings.pickup_address)}<br>下單後請聯繫小編確認取貨時間。<br><a class="btn" style="margin-top:10px;display:inline-flex;align-items:center;background:#06C755;color:#fff;border-color:#06C755" href="${esc(lineLink())}" target="_blank" rel="noopener">LINE 聯絡小編（${esc(settings.line_id)}）</a>`;
     $('detailLabel').textContent = ship === '711' ? '取貨門市' : '收件地址';
     $('detailHint').innerHTML = ship === '711' ? '請填門市名稱或店號，可到 <a href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener">7-11 門市查詢</a> 找' : ship === 'home' ? '請填完整地址' : '';
     f.ship_detail.placeholder = ship === '711' ? '例：大埤門市' : '例：雲林縣大埤鄉○○路○號';
@@ -269,7 +272,8 @@
       ${FY.bankViaLine(settings, res.total)}
       <p>匯款後，請到 <a href="order.html?no=${encodeURIComponent(res.order_no)}">查詢訂單</a> 填寫帳號末五碼，我們確認收款後就會出貨。</p>`
       : res.payment_method === 'cod' ? `<p style="margin:18px 0">選擇<b>貨到付款</b>：我們會用黑貓宅急便寄出，收到貨時請準備 <b>${money(res.total)}</b> 現金交給司機。</p>`
-      : `<p style="margin:18px 0">${esc(settings.cash_label)}，到加工場取貨時付款即可。我們準備好會再通知你。</p>`}
+      : `<p style="margin:18px 0">${esc(settings.cash_label)}，到加工場取貨時付款即可。</p>`}
+      ${res.ship_method === 'pickup' || data.ship_method === 'pickup' ? `<div class="ok-box" style="margin:0 0 14px">請聯繫小編確認取貨時間（取貨地點：${esc(settings.pickup_address)}）。<br><a class="btn" style="margin-top:10px;display:inline-flex;background:#06C755;color:#fff;border-color:#06C755" href="${esc(lineLink())}" target="_blank" rel="noopener">LINE 聯絡小編</a></div>` : ''}
       <p class="muted" style="font-size:14px">請截圖或記下訂單編號，之後用「訂單編號＋手機 ${esc(data.phone)}」就能查詢進度。</p>
       <button class="btn dark" id="doneClose">好的</button>`;
     $('doneClose').onclick = closeCheckout;

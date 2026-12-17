@@ -73,7 +73,7 @@ FY.loadSettings().catch(() => FY.DEMO_SETTINGS).then((s) => {
   const free = (over) => over > 0 ? `，滿 ${FY.money(over)} 免運` : '';
   if (s.enable_711) rows.push(['7-11 取貨', FY.money(s.fee_711) + free(s.free_711_over) + `（限重 ${s.kg_711} 公斤）`]);
   if (s.enable_home) rows.push(['宅配到府', FY.money(s.fee_home) + free(s.free_shipping_over) + `（限重 ${s.kg_home} 公斤）`]);
-  if (s.enable_pickup) rows.push(['到加工場自取（' + s.pickup_address + '）', s.fee_pickup ? FY.money(s.fee_pickup) : '免運費']);
+  if (s.enable_pickup) rows.push(['到加工場自取（' + s.pickup_address + '）', '免運費，需聯繫小編確認取貨時間']);
   document.getElementById('feeRows').innerHTML = rows.map(([a, b]) => `<tr><th>${FY.esc(a)}</th><td>${b}</td></tr>`).join('');
   document.getElementById('freeLine').textContent = `免運以單筆訂單的商品金額計算。超商包裹超過 ${s.kg_711} 公斤、宅配超過 ${s.kg_home} 公斤時，我們會先與你聯繫安排寄送方式。`;
   document.getElementById('shipDays').textContent = s.ship_days + '。';
