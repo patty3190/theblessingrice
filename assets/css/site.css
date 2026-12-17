@@ -171,3 +171,8 @@ button{cursor:pointer}
 .contact-list{list-style:none;padding:0;margin:0 auto 32px;display:inline-flex;flex-direction:column;gap:6px;text-align:left;font-size:17px;color:#FFFDF8}
 .contact-list a{color:#F2C27A}
 .price.ask{font-size:16px;color:var(--muted)}
+
+/* 主選單：霞鶩文楷，手寫楷書風格 */
+.site-nav a{font-family:'LXGW WenKai TC','Noto Serif TC',serif;font-size:17px;font-weight:700;letter-spacing:.08em;position:relative;padding:4px 0}
+.site-nav a::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:2px;background:var(--orange,#E38A2C);transform:scaleX(0);transition:transform .2s}
+.site-nav a:hover::after,.site-nav a:focus-visible::after{transform:scaleX(1)}
