@@ -104,7 +104,7 @@
         <select class="in" id="src" style="width:auto"><option value="all">全部通路</option>${Object.entries(SOURCE).map(([k, l]) => `<option value="${k}" ${st.src === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="scroll"><table><thead><tr><th style="padding-left:14px">訂單編號</th><th>通路</th><th>下單時間</th><th>顧客</th><th>付款</th><th>取貨</th><th class="r">金額</th><th>狀態</th></tr></thead><tbody>
       ${rows.map((o) => `<tr class="${o.id === st.sel ? 'sel' : ''}"><td style="padding-left:14px"><button class="link" data-sel="${o.id}">${esc(o.order_no)}</button></td><td>${srcChip(o.source)}</td><td class="muted">${fmtTime(o.created_at)}</td><td>${esc(o.customer_name)}</td>
-        <td>${PAY[o.payment_method]}${o.transfer_last5 && o.status === 'unpaid' ? ' <span class="chip" style="background:#FFF1C9;color:#6B4A00">已回報</span>' : ''}</td><td>${SHIP[o.ship_method]}</td><td class="r">${money(o.total)}</td><td>${badge(o.status)}</td></tr>`).join('')}
+        <td>${o.payment_method === 'cod' ? '<span class="chip" style="background:#FDE3C8;color:#7A3B00;font-weight:700">貨到付款</span>' : PAY[o.payment_method]}${o.transfer_last5 && o.status === 'unpaid' ? ' <span class="chip" style="background:#FFF1C9;color:#6B4A00">已回報</span>' : ''}</td><td>${SHIP[o.ship_method]}</td><td class="r">${money(o.total)}</td><td>${badge(o.status)}</td></tr>`).join('')}
       </tbody></table></div>${rows.length ? '' : '<p class="muted" style="padding:28px;text-align:center;margin:0">沒有符合的訂單</p>'}</section>
       <section class="card side">${s ? orderDetail(s) : '<p class="muted">點左邊的訂單編號看明細</p>'}</section></div>`;
   }
@@ -117,7 +117,7 @@
       ${o.order_items.map((i) => `<div class="row"><span>${esc(i.name)} ${esc(i.spec)} × ${i.qty}</span><span style="white-space:nowrap">${money(i.price * i.qty)}</span></div>`).join('')}
       <div class="row muted"><span>運費</span><span>${money(o.shipping_fee)}</span></div>
       <div class="row" style="font-weight:700;font-size:17px;border-top:1px dashed #D8CCB4;padding-top:6px"><span>合計</span><span>${money(o.total)}</span></div></div>
-    <div class="sep"><b>付款</b>：${PAY[o.payment_method]}${o.payment_method === 'transfer' ? `<div>${o.transfer_last5 ? `顧客回報末五碼 <b>${esc(o.transfer_last5)}</b>` : '<span class="muted">顧客還沒在網站上回報匯款</span>'}</div>` : ''}${o.paid_at ? `<div class="muted" style="font-size:13px">收款確認：${new Date(o.paid_at).toLocaleString('zh-TW')}</div>` : ''}</div>
+    <div class="sep"><b>付款</b>：${PAY[o.payment_method]}${o.payment_method === 'cod' ? `<div style="background:#FDE3C8;color:#7A3B00;border-radius:8px;padding:8px 10px;margin-top:6px">黑貓寄件時請填<b>代收貨款 ${money(o.total)}</b></div>` : ''}${o.payment_method === 'transfer' ? `<div>${o.transfer_last5 ? `顧客回報末五碼 <b>${esc(o.transfer_last5)}</b>` : '<span class="muted">顧客還沒在網站上回報匯款</span>'}</div>` : ''}${o.paid_at ? `<div class="muted" style="font-size:13px">收款確認：${new Date(o.paid_at).toLocaleString('zh-TW')}</div>` : ''}</div>
     ${o.note ? `<div class="sep"><b>顧客備註</b><div>${esc(o.note)}</div></div>` : ''}
     ${o.payment_method === 'transfer' ? `<div class="sep no-print"><label class="f">匯款末五碼（顧客在 LINE 告訴你的話，可以自己填）<input class="in" id="last5" inputmode="numeric" maxlength="5" value="${esc(o.transfer_last5 || '')}" placeholder="例：12345"></label></div>` : ''}
     <div class="sep no-print"><label class="f">物流單號<input class="in" id="track" value="${esc(o.tracking_no)}" placeholder="出貨後填寫"></label></div>
@@ -128,6 +128,7 @@
       ${o.status === 'paid' ? '<button class="btn orange" data-st="shipped">標記已出貨</button>' : ''}
       ${o.status === 'shipped' ? '<button class="btn" data-st="done">標記顧客已取貨（完成）</button>' : ''}
       ${o.status === 'unpaid' && o.payment_method === 'cash' ? '<button class="btn orange" data-st="shipped">先出貨（取貨時收現）</button>' : ''}
+      ${o.status === 'unpaid' && o.payment_method === 'cod' ? '<button class="btn orange" data-st="shipped">已交黑貓出貨（貨到收款）</button>' : ''}
       <button class="btn" data-act="print">列印出貨單</button>
       ${o.status !== 'cancelled' && o.status !== 'done' ? '<button class="btn danger" data-st="cancelled">取消訂單（庫存會加回）</button>' : ''}
       ${o.status === 'cancelled' ? '<button class="btn" data-st="unpaid">恢復訂單</button>' : ''}
@@ -182,7 +183,7 @@
         <label class="f">電話<input class="in" name="phone" required></label>
         <label class="f">取貨方式<select class="in" name="ship_method"><option value="711">7-11 取貨</option><option value="home">宅配</option><option value="pickup">自取</option></select></label>
         <label class="f">門市或地址<input class="in" name="ship_detail"></label>
-        <label class="f">付款方式<select class="in" name="payment_method"><option value="transfer">轉帳</option><option value="cash">現金</option></select></label>
+        <label class="f">付款方式<select class="in" name="payment_method"><option value="transfer">轉帳</option><option value="cash">現金</option><option value="cod">貨到付款</option></select></label>
         <label class="f">目前狀態<select class="in" name="status"><option value="unpaid">待付款</option><option value="paid">已付款，待出貨</option><option value="shipped">已出貨</option><option value="done">已完成</option></select></label>
       </div>
       <div><b style="font-size:14px">商品數量</b><div class="grid2" style="margin-top:6px">${st.products.map((p) => `<label class="f" style="font-weight:400">${esc(p.name)} ${esc(p.spec)}（${money(p.price)}）<input class="in" type="number" min="0" value="0" data-pid="${p.id}"></label>`).join('')}</div></div>
@@ -340,8 +341,8 @@
         <div class="grid2" style="margin-top:10px">${inp('fee_711', '7-11 運費', 'number')}${inp('fee_home', '宅配運費', 'number')}${inp('fee_pickup', '自取費用', 'number')}${inp('free_711_over', '超商滿額免運（0 = 不提供）', 'number')}${inp('free_shipping_over', '宅配滿額免運（0 = 不提供）', 'number')}${inp('kg_711', '超商限重（公斤）', 'number')}${inp('kg_home', '宅配限重（公斤）', 'number')}</div>
         <div class="grid2" style="margin-top:10px">${inp('pickup_address', '自取地址')}${inp('ship_days', '出貨時間說明')}</div></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">付款方式</h2>
-        ${sw('enable_transfer', '銀行轉帳', '顧客透過 LINE 向小編索取帳號，匯款後回報末五碼')}${sw('enable_cash', '現金', '取貨或自取時付現')}
-        <div class="grid2" style="margin-top:10px">${inp('cash_label', '現金選項的名稱')}${inp('transfer_days', '幾天內要匯款', 'number')}</div>
+        ${sw('enable_transfer', '銀行轉帳', '顧客透過 LINE 向小編索取帳號，匯款後回報末五碼')}${sw('enable_cod', '貨到付款（宅配）', '黑貓宅急便代收貨款；只有選宅配時才會出現')}${sw('enable_cash', '現金', '取貨或自取時付現')}
+        <div class="grid2" style="margin-top:10px">${inp('cod_fee', '貨到付款手續費（0 = 不另收）', 'number')}${inp('cash_label', '現金選項的名稱')}${inp('transfer_days', '幾天內要匯款', 'number')}</div>
         <p class="muted" style="font-size:13px;margin:10px 0 0">網站不會顯示匯款帳號，選轉帳的顧客會看到「LINE 聯絡小編」按鈕（使用下面的 LINE 帳號）。</p></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">新訂單 Email 通知</h2>
         <p class="muted" style="font-size:13px;margin:0 0 6px">官網有新訂單時，系統會呼叫這個網址寄通知信。預設是 Supabase 的 notify-order 程式（用 Resend 寄）；也可以換成 Google Apps Script 網址改用 Gmail 寄。這個網址只有管理員看得到。</p>

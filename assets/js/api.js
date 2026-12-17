@@ -6,7 +6,7 @@
 
   // 還沒接上資料庫時，用這份資料顯示商品（不能下單）
   const DEMO_SETTINGS = {
-    fee_711: 65, fee_home: 160, fee_pickup: 0, free_shipping_over: 1500, free_711_over: 600, kg_711: 10, kg_home: 20, ecpay_merchant_id: '', ecpay_stage: true, ecpay_subtype: 'UNIMARTC2C',
+    fee_711: 65, fee_home: 160, fee_pickup: 0, free_shipping_over: 1500, free_711_over: 600, kg_711: 10, kg_home: 20, ecpay_merchant_id: '', ecpay_stage: true, ecpay_subtype: 'UNIMARTC2C', enable_cod: true, cod_fee: 0,
     enable_711: true, enable_home: true, enable_pickup: true, enable_transfer: true, enable_cash: true,
     cash_label: '現金（自取時付款）', bank_name: '[銀行名稱]', bank_branch: '[分行]', bank_account_name: '[戶名]',
     bank_account_no: '[帳號]', transfer_days: 3, pickup_address: '雲林縣大埤鄉大埤路399-1號', line_id: '@348dlbqj',
@@ -32,7 +32,7 @@
     done: ['已完成', '#E4EEDC', '#2F4A1E'], cancelled: ['已取消', '#ECE8E1', '#5E564A']
   };
   const SHIP = { '711': '7-11 取貨', home: '宅配', pickup: '自取' };
-  const PAY = { transfer: '銀行轉帳', cash: '現金' };
+  const PAY = { transfer: '銀行轉帳', cash: '現金', cod: '貨到付款' };
   const SOURCE = { web: '官網', line: 'LINE', myship: '賣貨便', other: '其他' };
   function badge(status) {
     const s = STATUS[status] || [status, '#eee', '#333'];
@@ -58,10 +58,13 @@
     return `<div class="ok-box" style="margin:12px 0">匯款帳號請透過 LINE 聯絡小編索取${total != null ? `，應付金額 <b>${money(total)}</b>` : ''}。<br>
       <a class="btn" style="margin-top:10px;display:inline-flex;align-items:center;background:#06C755;color:#fff;border-color:#06C755" href="${esc(lineUrl(s))}" target="_blank" rel="noopener">LINE 聯絡小編（${esc(s.line_id)}）</a></div>`;
   }
-  function fee(settings, ship, subtotal) {
-    if (ship === '711' && settings.free_711_over > 0 && subtotal >= settings.free_711_over) return 0;
-    if (ship === 'home' && settings.free_shipping_over > 0 && subtotal >= settings.free_shipping_over) return 0;
-    return ship === '711' ? settings.fee_711 : ship === 'home' ? settings.fee_home : settings.fee_pickup;
+  // 運費；貨到付款手續費（cod_fee）併入運費，和資料庫 place_order 的算法一致
+  function fee(settings, ship, subtotal, pay) {
+    let f = ship === '711' ? settings.fee_711 : ship === 'home' ? settings.fee_home : settings.fee_pickup;
+    if (ship === '711' && settings.free_711_over > 0 && subtotal >= settings.free_711_over) f = 0;
+    if (ship === 'home' && settings.free_shipping_over > 0 && subtotal >= settings.free_shipping_over) f = 0;
+    if (pay === 'cod') f += settings.cod_fee || 0;
+    return f;
   }
   async function loadSettings() {
     if (!sb) return { ...DEMO_SETTINGS };

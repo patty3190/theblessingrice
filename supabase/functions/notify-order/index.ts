@@ -6,7 +6,7 @@
 // 安全：只會寄出資料庫裡真的存在的訂單，傳來的內容本身不會被寄出。
 
 const SHIP: Record<string, string> = { "711": "7-11 取貨", home: "宅配到府", pickup: "到加工場自取" };
-const PAY: Record<string, string> = { transfer: "銀行轉帳", cash: "現金" };
+const PAY: Record<string, string> = { transfer: "銀行轉帳", cash: "現金（自取）", cod: "貨到付款（黑貓代收）" };
 const SOURCE: Record<string, string> = { web: "官網", line: "LINE", myship: "賣貨便", other: "其他" };
 
 const esc = (s: unknown) =>

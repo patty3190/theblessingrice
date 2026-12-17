@@ -40,6 +40,8 @@ alter table public.settings add column if not exists kg_home int not null defaul
 alter table public.settings add column if not exists ecpay_merchant_id text not null default '';
 alter table public.settings add column if not exists ecpay_stage boolean not null default true;
 alter table public.settings add column if not exists ecpay_subtype text not null default 'UNIMARTC2C';
+alter table public.settings add column if not exists enable_cod boolean not null default true;
+alter table public.settings add column if not exists cod_fee int not null default 0;
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
 create table if not exists public.products (
@@ -67,7 +69,7 @@ create table if not exists public.orders (
   email text not null default '',
   ship_method text not null check (ship_method in ('711','home','pickup')),
   ship_detail text not null default '',
-  payment_method text not null check (payment_method in ('transfer','cash')),
+  payment_method text not null,
   transfer_last5 text not null default '',
   transfer_reported_at timestamptz,
   note text not null default '',
@@ -81,6 +83,8 @@ create table if not exists public.orders (
   shipped_at timestamptz,
   updated_at timestamptz not null default now()
 );
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders add constraint orders_payment_method_check check (payment_method in ('transfer','cash','cod'));
 create index if not exists orders_created_idx on public.orders (created_at desc);
 create index if not exists orders_phone_idx on public.orders (phone);
 
@@ -156,9 +160,12 @@ begin
      or (v_ship = 'home' and not s.enable_home)
      or (v_ship = 'pickup' and not s.enable_pickup) then raise exception '請選擇取貨方式'; end if;
   if v_ship in ('711','home') and (v_detail = '' or length(v_detail) > 200) then raise exception '請填寫取貨門市或地址'; end if;
-  if v_pay not in ('transfer','cash')
+  if v_pay not in ('transfer','cash','cod')
      or (v_pay = 'transfer' and not s.enable_transfer)
-     or (v_pay = 'cash' and not s.enable_cash) then raise exception '請選擇付款方式'; end if;
+     or (v_pay = 'cash' and not s.enable_cash)
+     or (v_pay = 'cod' and not s.enable_cod) then raise exception '請選擇付款方式'; end if;
+  if v_pay = 'cash' and v_ship <> 'pickup' then raise exception '現金付款只限到加工場自取'; end if;
+  if v_pay = 'cod' and v_ship <> 'home' then raise exception '貨到付款只限宅配'; end if;
   if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) = 0 or jsonb_array_length(items) > 30 then
     raise exception '購物車是空的';
   end if;
@@ -189,6 +196,7 @@ begin
   v_fee := case v_ship when '711' then s.fee_711 when 'home' then s.fee_home else s.fee_pickup end;
   if v_ship = '711' and s.free_711_over > 0 and v_sub >= s.free_711_over then v_fee := 0; end if;
   if v_ship = 'home' and s.free_shipping_over > 0 and v_sub >= s.free_shipping_over then v_fee := 0; end if;
+  if v_pay = 'cod' then v_fee := v_fee + s.cod_fee; end if;  -- 貨到付款手續費併入運費
   update public.orders set subtotal = v_sub, shipping_fee = v_fee, total = v_sub + v_fee where id = v_id;
 
   return jsonb_build_object('order_no', v_no, 'subtotal', v_sub, 'shipping_fee', v_fee, 'total', v_sub + v_fee, 'payment_method', v_pay);

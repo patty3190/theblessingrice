@@ -105,11 +105,23 @@
     if (settings.enable_pickup) o.push(['pickup', '到加工場自取', settings.fee_pickup ? `運費 ${money(settings.fee_pickup)}` : '免運費']);
     return o;
   }
-  function payOpts() {
+  // 付款方式依取貨方式而定：貨到付款只限宅配、現金只限自取
+  function payOpts(ship) {
     const o = [];
     if (settings.enable_transfer) o.push(['transfer', '銀行轉帳', `匯款帳號請 LINE 洽小編，${settings.transfer_days} 天內匯款`]);
-    if (settings.enable_cash) o.push(['cash', settings.cash_label, '取貨時付現']);
+    if (ship === 'home' && settings.enable_cod) o.push(['cod', '貨到付款（黑貓宅急便）', settings.cod_fee ? `收到貨時付現給司機，另加手續費 ${money(settings.cod_fee)}` : '收到貨時付現給司機']);
+    if (ship === 'pickup' && settings.enable_cash) o.push(['cash', settings.cash_label, '自取時付現']);
     return o;
+  }
+  function renderPay(f, ship) {
+    const box = $('payOpts'); if (!box) return;
+    if (box.dataset.ship === ship) return;
+    const cur = f.payment_method ? f.payment_method.value : '';
+    const opts = payOpts(ship);
+    box.dataset.ship = ship;
+    box.innerHTML = radios('payment_method', opts);
+    const keep = f.querySelector(`input[name=payment_method][value="${CSS.escape(cur || '')}"]`);
+    if (keep) { keep.checked = true; } else if (!opts.length) { box.innerHTML = '<p class="err">這個取貨方式目前沒有可用的付款方式</p>'; }
   }
   const radios = (name, opts) => opts.map(([v, t, s], i) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${i === 0 ? 'checked' : ''}><span><b>${esc(t)}</b><small>${esc(s)}</small></span></label>`).join('');
 
@@ -126,7 +138,7 @@
       <label class="field">Email（選填）<input name="email" type="email" autocomplete="email"></label>
       <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">取貨方式</legend><div class="opts">${radios('ship_method', shipOpts())}</div></fieldset>
       <label class="field" id="detailField"><span id="detailLabel">取貨門市</span><small id="detailHint"></small><input name="ship_detail" maxlength="200"><div id="cvsBox"></div></label>
-      <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">付款方式</legend><div class="opts">${radios('payment_method', payOpts())}</div></fieldset>
+      <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">付款方式</legend><div class="opts" id="payOpts"></div></fieldset>
       <label class="field">備註（選填）<textarea name="note" maxlength="500" placeholder="例如：送禮用、希望收件時間"></textarea></label>
       <div class="summary" id="coSummary"></div>
       <div class="err" id="coErr" hidden></div>
@@ -144,9 +156,11 @@
     $('detailHint').innerHTML = ship === '711' ? '請填門市名稱或店號，可到 <a href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener">7-11 門市查詢</a> 找' : ship === 'home' ? '請填完整地址' : '';
     f.ship_detail.placeholder = ship === '711' ? '例：大埤門市' : '例：雲林縣大埤鄉○○路○號';
     renderCvs(f, ship);
-    const sub = subtotal(), fe = fee(settings, ship, sub);
+    renderPay(f, ship);
+    const pay = f.payment_method ? f.payment_method.value : '';
+    const sub = subtotal(), fe = fee(settings, ship, sub, pay);
     $('coSummary').innerHTML = lines().map((l) => `<div class="row"><span>${esc(l.p.name)} × ${l.qty}</span><span>${money(l.p.price * l.qty)}</span></div>`).join('')
-      + `<div class="row muted"><span>運費</span><span>${fe ? money(fe) : '免運'}</span></div><div class="row total"><span>合計</span><span>${money(sub + fe)}</span></div>`;
+      + `<div class="row muted"><span>運費${pay === 'cod' && settings.cod_fee ? '（含貨到付款手續費）' : ''}</span><span>${fe ? money(fe) : '免運'}</span></div><div class="row total"><span>合計</span><span>${money(sub + fe)}</span></div>`;
   }
 
   // ---- 綠界 7-11 電子地圖選門市 ----
@@ -180,7 +194,7 @@
     const f = $('coForm'); let d; try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (e) { d = null; }
     if (!f || !d) return;
     ['name', 'phone', 'email', 'note'].forEach((k) => { if (d[k]) f.elements[k].value = d[k]; });
-    ['ship_method', 'payment_method'].forEach((k) => { const el = f.querySelector(`input[name=${k}][value="${CSS.escape(d[k] || '')}"]`); if (el) el.checked = true; });
+    ['ship_method', 'payment_method'].forEach((k) => { const el = f.querySelector(`input[name=${k}][value="${CSS.escape(d[k] || '')}"]`); if (el) el.checked = true; if (k === 'ship_method') updateCheckout(); });
     sessionStorage.removeItem(DRAFT);
   }
   function openMap() {
@@ -254,7 +268,8 @@
       ${transfer ? `<p style="margin:18px 0 8px;font-weight:700">請在 ${settings.transfer_days} 天內完成匯款。</p>
       ${FY.bankViaLine(settings, res.total)}
       <p>匯款後，請到 <a href="order.html?no=${encodeURIComponent(res.order_no)}">查詢訂單</a> 填寫帳號末五碼，我們確認收款後就會出貨。</p>`
-      : `<p style="margin:18px 0">${esc(settings.cash_label)}，取貨時付款即可。我們準備好會再通知你。</p>`}
+      : res.payment_method === 'cod' ? `<p style="margin:18px 0">選擇<b>貨到付款</b>：我們會用黑貓宅急便寄出，收到貨時請準備 <b>${money(res.total)}</b> 現金交給司機。</p>`
+      : `<p style="margin:18px 0">${esc(settings.cash_label)}，到加工場取貨時付款即可。我們準備好會再通知你。</p>`}
       <p class="muted" style="font-size:14px">請截圖或記下訂單編號，之後用「訂單編號＋手機 ${esc(data.phone)}」就能查詢進度。</p>
       <button class="btn dark" id="doneClose">好的</button>`;
     $('doneClose').onclick = closeCheckout;
