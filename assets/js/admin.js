@@ -16,7 +16,7 @@
   // ---------- 登入 ----------
   function loginView(msg) {
     root.innerHTML = `<div class="card login">
-      <div style="display:flex;align-items:center;gap:10px"><svg width="30" height="36" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 2C31 10 38 20 38 30C38 40 30 46 20 46C10 46 2 40 2 30C2 20 9 10 20 2Z" fill="#E38A2C"/></svg><h1 class="serif" style="font-size:24px">福運稻 商家後台</h1></div>
+      <div style="display:flex;align-items:center;gap:10px"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt=""><h1 class="serif" style="font-size:24px">福運稻 商家後台</h1></div>
       ${!FY.ready ? '<div class="err">還沒連上資料庫：請先在 assets/js/config.js 填入 Supabase 的網址和 anon key。</div>' : ''}
       ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
       <form id="lf" style="display:flex;flex-direction:column;gap:12px">
@@ -71,7 +71,7 @@
   function render() {
     const pages = { orders: pageOrders, products: pageProducts, customers: pageCustomers, reports: pageReports, settings: pageSettings };
     root.innerHTML = `<div class="app"><aside>
-      <div class="brand"><svg width="30" height="36" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 2C31 10 38 20 38 30C38 40 30 46 20 46C10 46 2 40 2 30C2 20 9 10 20 2Z" fill="#E38A2C"/><text x="20" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">福</text></svg>
+      <div class="brand"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt="">
       <div style="line-height:1.2"><div class="serif" style="font-weight:900;font-size:18px;letter-spacing:.1em;color:#F6F0E4">福運稻</div><div style="font-size:12px;color:#B8AF9C">商家後台</div></div></div>
       <nav aria-label="後台選單" style="display:contents">${NAV.map(([k, l]) => `<button class="navbtn${st.page === k ? ' on' : ''}" ${st.page === k ? 'aria-current="page"' : ''} data-page="${k}">${l}</button>`).join('')}</nav>
       <div class="side-foot"><span>${esc(st.user.email)}</span><button data-act="pwd">修改密碼</button><button data-act="logout">登出</button><a href="../index.html" target="_blank" style="color:#F2C27A">查看前台 ↗</a></div>
