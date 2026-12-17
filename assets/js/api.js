@@ -6,7 +6,7 @@
 
   // 還沒接上資料庫時，用這份資料顯示商品（不能下單）
   const DEMO_SETTINGS = {
-    fee_711: 65, fee_home: 160, fee_pickup: 0, free_shipping_over: 1500, free_711_over: 600, kg_711: 10, kg_home: 20,
+    fee_711: 65, fee_home: 160, fee_pickup: 0, free_shipping_over: 1500, free_711_over: 600, kg_711: 10, kg_home: 20, ecpay_merchant_id: '', ecpay_stage: true, ecpay_subtype: 'UNIMARTC2C',
     enable_711: true, enable_home: true, enable_pickup: true, enable_transfer: true, enable_cash: true,
     cash_label: '現金（自取時付款）', bank_name: '[銀行名稱]', bank_branch: '[分行]', bank_account_name: '[戶名]',
     bank_account_no: '[帳號]', transfer_days: 3, pickup_address: '雲林縣大埤鄉大埤路399-1號', line_id: '@348dlbqj',

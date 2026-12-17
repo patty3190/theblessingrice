@@ -125,7 +125,7 @@
       <label class="field">手機<small>查詢訂單時會用到</small><input name="phone" type="tel" autocomplete="tel" required inputmode="tel" placeholder="09xx-xxx-xxx"></label>
       <label class="field">Email（選填）<input name="email" type="email" autocomplete="email"></label>
       <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">取貨方式</legend><div class="opts">${radios('ship_method', shipOpts())}</div></fieldset>
-      <label class="field" id="detailField"><span id="detailLabel">取貨門市</span><small id="detailHint"></small><input name="ship_detail" maxlength="200"></label>
+      <label class="field" id="detailField"><span id="detailLabel">取貨門市</span><small id="detailHint"></small><input name="ship_detail" maxlength="200"><div id="cvsBox"></div></label>
       <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">付款方式</legend><div class="opts">${radios('payment_method', payOpts())}</div></fieldset>
       <label class="field">備註（選填）<textarea name="note" maxlength="500" placeholder="例如：送禮用、希望收件時間"></textarea></label>
       <div class="summary" id="coSummary"></div>
@@ -143,10 +143,77 @@
     $('detailLabel').textContent = ship === '711' ? '取貨門市' : '收件地址';
     $('detailHint').innerHTML = ship === '711' ? '請填門市名稱或店號，可到 <a href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener">7-11 門市查詢</a> 找' : ship === 'home' ? '請填完整地址' : '';
     f.ship_detail.placeholder = ship === '711' ? '例：大埤門市' : '例：雲林縣大埤鄉○○路○號';
+    renderCvs(f, ship);
     const sub = subtotal(), fe = fee(settings, ship, sub);
     $('coSummary').innerHTML = lines().map((l) => `<div class="row"><span>${esc(l.p.name)} × ${l.qty}</span><span>${money(l.p.price * l.qty)}</span></div>`).join('')
       + `<div class="row muted"><span>運費</span><span>${fe ? money(fe) : '免運'}</span></div><div class="row total"><span>合計</span><span>${money(sub + fe)}</span></div>`;
   }
+
+  // ---- 綠界 7-11 電子地圖選門市 ----
+  let cvs = null;
+  const mapOn = () => !!String(settings.ecpay_merchant_id || '').trim();
+  const cvsText = (c) => `7-11 ${c.name}門市（店號 ${c.id}）${c.address}`;
+  function renderCvs(f, ship) {
+    const box = $('cvsBox'); if (!box) return;
+    const use = ship === '711' && mapOn();
+    f.ship_detail.hidden = use; f.ship_detail.readOnly = use;
+    if (!use) { box.innerHTML = ''; box.dataset.key = ''; if (cvs && f.ship_detail.value === cvsText(cvs)) f.ship_detail.value = ''; return; }
+    $('detailHint').textContent = '用 7-11 官方地圖選擇門市，店名和地址會自動帶入';
+    f.ship_detail.value = cvs ? cvsText(cvs) : '';
+    // 內容沒變就不重畫，避免輸入框失焦觸發重畫時把按鈕換掉、吃掉這次點擊
+    const key = cvs ? cvsText(cvs) : '-';
+    if (box.dataset.key === key && $('cvsBtn')) return;
+    box.dataset.key = key;
+    box.innerHTML = cvs
+      ? `<div class="cvs-pick"><div><b>${esc(cvs.name)}門市</b>（店號 ${esc(cvs.id)}）<div class="muted">${esc(cvs.address)}</div></div><button type="button" class="btn cvs-re" id="cvsBtn">重新選擇</button></div>`
+      : `<button type="button" class="btn dark" id="cvsBtn">選擇 7-11 門市</button>`;
+    $('cvsBtn').onclick = openMap;
+  }
+  const DRAFT = 'fy_checkout_draft';
+  function saveDraft() {
+    const f = $('coForm'); if (!f) return;
+    const d = {}; ['name', 'phone', 'email', 'note'].forEach((k) => { d[k] = f.elements[k].value; });
+    ['ship_method', 'payment_method'].forEach((k) => { d[k] = f.elements[k] ? f.elements[k].value : ''; });
+    sessionStorage.setItem(DRAFT, JSON.stringify(d));
+  }
+  function restoreDraft() {
+    const f = $('coForm'); let d; try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (e) { d = null; }
+    if (!f || !d) return;
+    ['name', 'phone', 'email', 'note'].forEach((k) => { if (d[k]) f.elements[k].value = d[k]; });
+    ['ship_method', 'payment_method'].forEach((k) => { const el = f.querySelector(`input[name=${k}][value="${CSS.escape(d[k] || '')}"]`); if (el) el.checked = true; });
+    sessionStorage.removeItem(DRAFT);
+  }
+  function openMap() {
+    saveDraft();
+    const stage = settings.ecpay_stage !== false;
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = stage ? 'https://logistics-stage.ecpay.com.tw/Express/map' : 'https://logistics.ecpay.com.tw/Express/map';
+    const fields = {
+      MerchantID: String(settings.ecpay_merchant_id).trim(), LogisticsType: 'CVS', LogisticsSubType: settings.ecpay_subtype || 'UNIMARTC2C',
+      IsCollection: 'N', ServerReplyURL: FY_CONFIG.SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/cvs-map',
+      Device: matchMedia('(max-width:720px)').matches ? '1' : '0'
+    };
+    Object.entries(fields).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i); });
+    const w = window.open('', 'fy_cvs_map', 'width=1024,height=760');
+    form.target = w ? 'fy_cvs_map' : '_self';
+    document.body.appendChild(form); form.submit(); form.remove();
+  }
+  function setStore(c) {
+    if (!c || !/^\d{3,10}$/.test(String(c.id || ''))) return;
+    cvs = { id: String(c.id), name: String(c.name || '').slice(0, 40), address: String(c.address || '').slice(0, 120) };
+    updateCheckout();
+  }
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'fy-cvs-store') setStore(e.data); });
+  // 地圖選完會回到 #cvs=...：在彈出視窗裡就交回原視窗並關閉；在同一頁就記下來，載入後重新打開結帳
+  let pendingCvs = null;
+  (function readHash() {
+    const m = location.hash.match(/^#cvs=(.+)$/); if (!m) return;
+    let c = null; try { c = JSON.parse(decodeURIComponent(m[1])); } catch (e) { return; }
+    history.replaceState(null, '', location.pathname + location.search);
+    try { if (window.opener && window.opener.location.origin === location.origin) { window.opener.postMessage({ type: 'fy-cvs-store', ...c }, location.origin); window.close(); return; } } catch (e) {}
+    pendingCvs = c;
+  })();
 
   function openCheckout() {
     openCart(false);
@@ -172,7 +239,7 @@
       const items = lines().map((l) => ({ product_id: l.p.id, qty: l.qty }));
       const { data: res, error } = await FY.sb.rpc('place_order', { customer: data, items });
       if (error) throw error;
-      cart = {}; save();
+      cart = {}; save(); cvs = null;
       showDone(res, data);
       products = await FY.loadProducts(); renderGrid();
     } catch (ex) {
@@ -231,5 +298,6 @@
     }
     Object.keys(cart).forEach((id) => { if (!byId(id)) delete cart[id]; });
     renderShopInfo(); renderFilters(); renderGrid(); renderCart();
+    if (pendingCvs && lines().length) { openCheckout(); restoreDraft(); setStore(pendingCvs); pendingCvs = null; }
   })();
 })();

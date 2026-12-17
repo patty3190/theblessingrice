@@ -343,6 +343,10 @@
         ${sw('enable_transfer', '銀行轉帳', '顧客透過 LINE 向小編索取帳號，匯款後回報末五碼')}${sw('enable_cash', '現金', '取貨或自取時付現')}
         <div class="grid2" style="margin-top:10px">${inp('cash_label', '現金選項的名稱')}${inp('transfer_days', '幾天內要匯款', 'number')}</div>
         <p class="muted" style="font-size:13px;margin:10px 0 0">網站不會顯示匯款帳號，選轉帳的顧客會看到「LINE 聯絡小編」按鈕（使用下面的 LINE 帳號）。</p></section>
+      <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">綠界 7-11 選門市</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 6px">填了綠界特店編號，結帳選 7-11 時就會改成用官方地圖選門市、自動帶出店名與地址；留空則讓顧客自己輸入門市。</p>
+        ${sw('ecpay_stage', '測試模式', '開著時使用綠界測試環境（地圖上是測試門市）；正式上線請關掉')}
+        <div class="grid2" style="margin-top:10px">${inp('ecpay_merchant_id', '綠界特店編號（MerchantID）')}<label class="f">物流類型<select class="in" name="ecpay_subtype">${[['UNIMARTC2C', '7-11 店到店（C2C）'], ['UNIMART', '7-11 大宗寄倉（B2C）']].map(([v, t]) => `<option value="${v}"${s.ecpay_subtype === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">聯絡資訊（顯示在網站下方）</h2>
         <div class="grid2">${inp('line_id', 'LINE 官方帳號 ID（例：@fuyundao）')}${inp('line_url', 'LINE 加好友連結（選填）')}${inp('phone', '電話')}${inp('email', 'Email')}</div></section>
       <div class="err" id="sErr" hidden></div>

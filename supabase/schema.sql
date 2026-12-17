@@ -37,6 +37,9 @@ create table if not exists public.settings (
 alter table public.settings add column if not exists free_711_over int not null default 600;
 alter table public.settings add column if not exists kg_711 int not null default 10;
 alter table public.settings add column if not exists kg_home int not null default 20;
+alter table public.settings add column if not exists ecpay_merchant_id text not null default '';
+alter table public.settings add column if not exists ecpay_stage boolean not null default true;
+alter table public.settings add column if not exists ecpay_subtype text not null default 'UNIMARTC2C';
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
 create table if not exists public.products (
