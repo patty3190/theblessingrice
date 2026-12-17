@@ -117,12 +117,13 @@
       ${o.order_items.map((i) => `<div class="row"><span>${esc(i.name)} ${esc(i.spec)} × ${i.qty}</span><span style="white-space:nowrap">${money(i.price * i.qty)}</span></div>`).join('')}
       <div class="row muted"><span>運費</span><span>${money(o.shipping_fee)}</span></div>
       <div class="row" style="font-weight:700;font-size:17px;border-top:1px dashed #D8CCB4;padding-top:6px"><span>合計</span><span>${money(o.total)}</span></div></div>
-    <div class="sep"><b>付款</b>：${PAY[o.payment_method]}${o.payment_method === 'transfer' ? `<div>${o.transfer_last5 ? `顧客回報末五碼 <b>${esc(o.transfer_last5)}</b>` : '<span class="muted">顧客尚未回報匯款</span>'}</div>` : ''}${o.paid_at ? `<div class="muted" style="font-size:13px">收款確認：${new Date(o.paid_at).toLocaleString('zh-TW')}</div>` : ''}</div>
+    <div class="sep"><b>付款</b>：${PAY[o.payment_method]}${o.payment_method === 'transfer' ? `<div>${o.transfer_last5 ? `顧客回報末五碼 <b>${esc(o.transfer_last5)}</b>` : '<span class="muted">顧客還沒在網站上回報匯款</span>'}</div>` : ''}${o.paid_at ? `<div class="muted" style="font-size:13px">收款確認：${new Date(o.paid_at).toLocaleString('zh-TW')}</div>` : ''}</div>
     ${o.note ? `<div class="sep"><b>顧客備註</b><div>${esc(o.note)}</div></div>` : ''}
+    ${o.payment_method === 'transfer' ? `<div class="sep no-print"><label class="f">匯款末五碼（顧客在 LINE 告訴你的話，可以自己填）<input class="in" id="last5" inputmode="numeric" maxlength="5" value="${esc(o.transfer_last5 || '')}" placeholder="例：12345"></label></div>` : ''}
     <div class="sep no-print"><label class="f">物流單號<input class="in" id="track" value="${esc(o.tracking_no)}" placeholder="出貨後填寫"></label></div>
     <div class="no-print"><label class="f">內部備註（顧客看不到）<textarea class="in" id="anote">${esc(o.admin_note)}</textarea></label></div>
     <div class="no-print" style="display:flex;flex-direction:column;gap:8px">
-      <button class="btn" data-act="saveOrder">儲存單號與備註</button>
+      <button class="btn" data-act="saveOrder">儲存${o.payment_method === 'transfer' ? '末五碼、' : ''}單號與備註</button>
       ${o.status === 'unpaid' ? '<button class="btn dark" data-st="paid">確認已收款</button>' : ''}
       ${o.status === 'paid' ? '<button class="btn orange" data-st="shipped">標記已出貨</button>' : ''}
       ${o.status === 'shipped' ? '<button class="btn" data-st="done">標記顧客已取貨（完成）</button>' : ''}
@@ -137,14 +138,25 @@
     if (status === 'cancelled' && !confirm(`確定要取消訂單 ${o.order_no}？`)) return;
     const patch = { status };
     const track = document.getElementById('track'); if (track) patch.tracking_no = track.value.trim();
+    const l5 = readLast5(); if (l5 === false) return; if (l5 !== undefined) patch.transfer_last5 = l5;
     const { error } = await sb.from('orders').update(patch).eq('id', o.id);
     if (error) return toast(errMsg(error));
     toast({ paid: '已確認收款', shipped: '已標記出貨', done: '訂單完成', cancelled: '訂單已取消', unpaid: '訂單已恢復' }[status]);
     await loadAll(); render();
   }
+  // 回傳 undefined（沒有這欄）、''（清空）、五碼字串，或 false（格式錯誤）
+  function readLast5() {
+    const el = document.getElementById('last5'); if (!el) return undefined;
+    const v = el.value.replace(/\D/g, '');
+    if (!v) return '';
+    if (v.length !== 5) { toast('匯款末五碼要剛好 5 個數字'); el.focus(); return false; }
+    return v;
+  }
   async function saveOrder() {
     const o = st.orders.find((x) => x.id === st.sel); if (!o) return;
-    const { error } = await sb.from('orders').update({ tracking_no: document.getElementById('track').value.trim(), admin_note: document.getElementById('anote').value }).eq('id', o.id);
+    const patch = { tracking_no: document.getElementById('track').value.trim(), admin_note: document.getElementById('anote').value };
+    const l5 = readLast5(); if (l5 === false) return; if (l5 !== undefined) patch.transfer_last5 = l5;
+    const { error } = await sb.from('orders').update(patch).eq('id', o.id);
     if (error) return toast(errMsg(error));
     toast('已儲存'); await loadAll(); render();
   }
