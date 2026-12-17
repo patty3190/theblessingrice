@@ -343,6 +343,11 @@
         ${sw('enable_transfer', '銀行轉帳', '顧客透過 LINE 向小編索取帳號，匯款後回報末五碼')}${sw('enable_cash', '現金', '取貨或自取時付現')}
         <div class="grid2" style="margin-top:10px">${inp('cash_label', '現金選項的名稱')}${inp('transfer_days', '幾天內要匯款', 'number')}</div>
         <p class="muted" style="font-size:13px;margin:10px 0 0">網站不會顯示匯款帳號，選轉帳的顧客會看到「LINE 聯絡小編」按鈕（使用下面的 LINE 帳號）。</p></section>
+      <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">新訂單 Email 通知</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 6px">貼上 Google Apps Script 部署好的網址（https://script.google.com/macros/s/…/exec），官網有新訂單就會用你的 Gmail 寄通知信。這個網址只有管理員看得到。</p>
+        <label class="f">Apps Script 網址<input class="in" id="hookUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn dark" data-act="saveHook">儲存通知網址</button><button type="button" class="btn" data-act="testHook">寄一封測試信</button></div>
+        <p class="muted" id="hookMsg" style="font-size:13px;margin:8px 0 0"></p></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">綠界 7-11 選門市</h2>
         <p class="muted" style="font-size:13px;margin:0 0 6px">填了綠界特店編號，結帳選 7-11 時就會改成用官方地圖選門市、自動帶出店名與地址；留空則讓顧客自己輸入門市。</p>
         ${sw('ecpay_stage', '測試模式', '開著時使用綠界測試環境（地圖上是測試門市）；正式上線請關掉')}
@@ -352,6 +357,30 @@
       <div class="err" id="sErr" hidden></div>
       <button class="btn dark" type="submit" style="align-self:flex-start;min-height:48px;padding:0 28px">儲存設定</button>
     </form>`;
+  }
+  // ---- 新訂單 Email 通知（notify_config，只有管理員可讀寫）----
+  const hookOk = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+  async function loadHook() {
+    const el = document.getElementById('hookUrl'), msg = document.getElementById('hookMsg'); if (!el) return;
+    const { data, error } = await sb.from('notify_config').select('email_hook_url').eq('id', 1).maybeSingle();
+    if (error) { msg.textContent = '還沒建立通知設定：請先在 Supabase 執行 supabase/notify-email.sql'; return; }
+    el.value = (data && data.email_hook_url) || '';
+    msg.textContent = el.value ? '已設定，官網新訂單會寄通知信。' : '尚未設定。';
+  }
+  async function saveHook() {
+    const el = document.getElementById('hookUrl'), msg = document.getElementById('hookMsg');
+    const u = el.value.trim();
+    if (u && !hookOk(u)) { msg.textContent = '網址格式不對，應該像 https://script.google.com/macros/s/一長串/exec'; return; }
+    const { error } = await sb.from('notify_config').update({ email_hook_url: u, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (error) { msg.textContent = errMsg(error); return; }
+    msg.textContent = u ? '已儲存，官網新訂單會寄通知信。' : '已清除，不會寄通知信。'; toast('已儲存通知網址');
+  }
+  async function testHook() {
+    const u = document.getElementById('hookUrl').value.trim(), msg = document.getElementById('hookMsg');
+    if (!hookOk(u)) { msg.textContent = '請先貼上正確的 Apps Script 網址'; return; }
+    const sample = { order_no: 'TEST' + Date.now().toString().slice(-6), customer_name: '測試顧客', phone: '0912345678', ship_method: '711', ship_detail: '7-11 東引門市（店號 188957）', payment_method: 'transfer', note: '這是後台寄出的測試信', items: [{ name: '白米', spec: '一斤', price: 80, qty: 2 }], shipping_fee: 65, total: 225, created_at: new Date().toISOString() };
+    try { await fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(sample) }); msg.textContent = '已送出測試，請到信箱看看（1 分鐘內，也看一下垃圾郵件）。'; }
+    catch (e) { msg.textContent = '送出失敗：' + errMsg(e); }
   }
   async function saveSettings(f) {
     const d = {};
@@ -396,7 +425,7 @@
     const q = document.getElementById('q');
     if (q) q.oninput = () => { st.q = q.value; const pos = q.selectionStart; render(); const nq = document.getElementById('q'); nq.focus(); nq.setSelectionRange(pos, pos); };
     const src = document.getElementById('src'); if (src) src.onchange = () => { st.src = src.value; render(); };
-    const sf = document.getElementById('sf'); if (sf) sf.onsubmit = (e) => { e.preventDefault(); saveSettings(sf); };
+    const sf = document.getElementById('sf'); if (sf) { sf.onsubmit = (e) => { e.preventDefault(); saveSettings(sf); }; loadHook(); }
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -412,7 +441,7 @@
     else if (d.saveprod) saveProduct(d.saveprod);
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, pwd: pwdModal, refresh, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, saveHook, testHook, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });

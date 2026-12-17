@@ -8,36 +8,19 @@
 2. 打開 https://github.com/patty3190/theblessingrice/blob/main/supabase/update-2026-12-17b.sql ，整份複製貼上，按 **Run**。
 3. 如果你還沒跑過 `update-2026-12-17.sql`（新版價格、運費），也照同樣方式跑一次。
 
-## 二、新訂單 Email 通知（約 10 分鐘）
+## 二、新訂單 Email 通知（用你的 Gmail，約 5 分鐘）
 
-做好之後，每次有客人在官網下單，theblessingrice@gmail.com 就會收到一封「【福運稻】新訂單」的信，裡面有訂單編號、收件人、商品、金額，還有一個按鈕可以直接打開後台。
+做好之後，每次有客人在官網下單，theblessingrice@gmail.com 就會收到一封「【福運稻】新訂單」的信，不用另外註冊任何服務。
 
-### 1. 申請 Resend（免費寄信服務）
-1. 到 https://resend.com 按 **Sign up**，**用 theblessingrice@gmail.com 註冊**（重要：沒有自己網域時，Resend 只能寄給註冊用的這個信箱）。
-2. 登入後左邊 **API Keys** → **Create API Key**，名稱填 `fuyundao`，權限選 **Sending access** → **Add**。
-3. 畫面會顯示一串 `re_` 開頭的金鑰，先複製起來（只會顯示一次）。免費方案每天 100 封、每月 3,000 封，足夠用。
+1. 在 Supabase SQL Editor 執行 `supabase/notify-email.sql`（整份貼上 → Run）。
+2. 用 theblessingrice@gmail.com 登入 https://script.google.com → **新專案**。
+3. 把編輯器內容全部刪掉，貼上 `tools/gmail-order-notify.gs` 的整份內容，按儲存。
+4. 上方函式選 `testMail` → **執行**。第一次會要你授權：選你的帳號 →「進階」→「前往（不安全）」→ 允許。信箱應該會收到一封測試信。
+5. 右上角 **部署 → 新增部署作業** → 類型選 **網頁應用程式**；「執行身分」選 **我**，「誰可以存取」選 **所有人** → 部署。
+6. 複製畫面上的 **網頁應用程式網址**（https://script.google.com/macros/s/…/exec）。
+7. 打開後台 →「運送與金流設定」→「新訂單 Email 通知」，貼上網址 → **儲存通知網址** → 按 **寄一封測試信** 確認收得到。
 
-### 2. 把金鑰存進 Supabase
-1. Supabase 左邊 **Edge Functions** → **Secrets**（或 Project Settings → Edge Functions）。
-2. 新增一筆：Name 填 `RESEND_API_KEY`，Value 貼上剛剛的 `re_...` 金鑰 → **Save**。
-
-### 3. 建立寄信程式
-1. Supabase 左邊 **Edge Functions** → **Deploy a new function** → **Via Editor**。
-2. Function 名稱填 `notify-order`。
-3. 把編輯器裡原本的內容全部刪掉，貼上 https://github.com/patty3190/theblessingrice/blob/main/supabase/functions/notify-order/index.ts 的整份內容（GitHub 頁面右上角有複製按鈕）。
-4. 按 **Deploy function**。
-5. 部署好後點進 `notify-order` → **Details**，把 **Verify JWT / Enforce JWT verification** 關掉並儲存。（程式只會寄出資料庫裡真的存在的訂單，關掉也不會被拿來亂寄信。）
-
-### 4. 設定「有新訂單就呼叫寄信程式」
-1. Supabase 左邊 **Database** → **Webhooks**（第一次會要你按 Enable webhooks）→ **Create a new hook**。
-2. Name：`new-order-email`；Table：`orders`；Events：只勾 **Insert**。
-3. Type of webhook 選 **Supabase Edge Functions**，Edge Function 選 `notify-order`，Method `POST`。
-4. 按 **Create webhook**。
-
-### 5. 測試
-在官網下一張測試單（選自取、現金即可），1 分鐘內 theblessingrice@gmail.com 應該會收到信。第一次可能在「垃圾郵件」，請標記為「不是垃圾郵件」。測完可以在後台把測試單取消。
-
-> 後台手動新增的訂單（LINE、賣貨便）不會寄通知，只有官網下的單會寄。
+> 只有官網下的單會寄通知；後台手動新增的訂單（LINE、賣貨便）不會寄。Gmail 每天最多寄 100 封通知，一般足夠。
 
 ## 三、7-11 電子地圖選門市（綠界）
 
