@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>福運稻 商家後台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 2C31 10 38 20 38 30C38 40 30 46 20 46C10 46 2 40 2 30C2 20 9 10 20 2Z' fill='%232A2620'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3EEE4;color:#2A2620;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.6}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+button{cursor:pointer}
+a{color:#9A4F0B}
+.serif{font-family:'Noto Serif TC','PingFang TC',serif}
+.app{display:flex;min-height:100vh}
+aside{width:232px;flex:none;background:#2A2620;color:#E9E2D2;padding:24px 16px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+.navbtn{display:flex;align-items:center;width:100%;min-height:44px;padding:0 14px;border-radius:8px;border:none;text-align:left;background:transparent;color:#CFC7B5;white-space:nowrap}
+.navbtn.on{background:#3E382F;color:#F6F0E4;font-weight:700}
+.side-foot{margin-top:auto;font-size:13px;color:#B8AF9C;padding:8px;display:flex;flex-direction:column;gap:6px}
+.side-foot button{background:none;border:1px solid #5E564A;color:#E9E2D2;border-radius:8px;min-height:36px}
+main{flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:28px;font-weight:900}
+.sub{margin:4px 0 0;font-size:14px;color:#5E564A}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.card{background:#FFFDF8;border:1px solid #E4D9C4;border-radius:10px}
+.stat{padding:16px 18px}.stat .l{font-size:14px;color:#5E564A}.stat .v{font-size:26px;font-weight:700}
+.btn{min-height:42px;padding:0 16px;border-radius:8px;border:1px solid #CBBEA6;background:#FFFDF8;color:#2A2620}
+.btn.dark{background:#2A2620;color:#F6F0E4;border-color:#2A2620}
+.btn.orange{background:#E38A2C;border-color:#E38A2C;font-weight:700}
+.btn.danger{color:#8A2A0A;border-color:#E3B6A6}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pill{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #CBBEA6;background:#FFFDF8;color:#2A2620;font-size:14px}
+.pill.on{background:#2A2620;border-color:#2A2620;color:#F6F0E4}
+.split{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.split>.grow{flex:999 1 560px;min-width:0}
+.split>.side{flex:1 1 320px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:#5E564A;font-size:13px;font-weight:500;padding:10px;white-space:nowrap}
+td{padding:10px;border-top:1px solid #EDE4D3;white-space:nowrap;vertical-align:middle}
+tr.sel td{background:#FBF3E4}
+.r{text-align:right}
+.link{background:none;border:none;padding:0;color:#9A4F0B;font-weight:700;text-decoration:underline;text-align:left}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0;border-bottom:1px solid #E4D9C4}
+.tab{min-height:42px;padding:0 12px;border:none;border-bottom:3px solid transparent;background:none;color:#5E564A}
+.tab.on{border-bottom-color:#E38A2C;font-weight:700;color:#2A2620}
+.row{display:flex;justify-content:space-between;gap:8px}
+.sep{border-top:1px solid #EDE4D3;padding-top:12px}
+.muted{color:#5E564A}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+input.in,select.in,textarea.in{min-height:38px;padding:6px 10px;border-radius:8px;border:1px solid #CBBEA6;background:#fff;width:100%}
+textarea.in{min-height:70px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#3E382F}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.sw{position:relative;width:48px;height:28px;border-radius:999px;border:none;padding:0;flex:none;background:#CFC6B4}
+.sw span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.sw.on{background:#E38A2C}.sw.on span{left:23px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:220px;border-bottom:1px solid #CBBEA6}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:11px;color:#3E382F}
+.bar div{width:100%;max-width:48px;border-radius:4px 4px 0 0;background:#C9B48E}
+.labels{display:flex;gap:6px;margin-top:6px}.labels span{flex:1;min-width:0;text-align:center;font-size:11px;color:#5E564A;overflow:visible;white-space:nowrap}
+.login{max-width:400px;margin:12vh auto;padding:32px;display:flex;flex-direction:column;gap:14px}
+.err{background:#FBE4DC;color:#8A2A0A;border-radius:8px;padding:10px 14px;font-size:14px}
+.ok{background:#EEF3E6;color:#2F4A1E;border-radius:8px;padding:10px 14px;font-size:14px}
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;background:rgba(20,18,12,.5)}
+.modal.open{display:flex}
+.modal .box{background:#FFFDF8;border-radius:12px;width:min(760px,100%);padding:24px;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2A2620;color:#F6F0E4;padding:12px 20px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:90}
+.toast.show{opacity:1}
+@media (max-width:760px){.app{flex-direction:column}aside{width:auto;flex-direction:row;overflow-x:auto;padding:10px;align-items:center}.brand{padding:0 8px 0 4px}.side-foot{margin:0}main{padding:18px 14px}.split>.side{position:static}}
+@media print{aside,.no-print,.head,.stats,.tabs,.grow{display:none!important}main{padding:0}.split>.side{border:none;position:static}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:40px;text-align:center" class="muted">載入中…</p></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/admin.js"></script>
+</body>
+</html>

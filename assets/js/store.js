@@ -1,0 +1,192 @@
+// 前台：商品列表、購物車、結帳
+(function () {
+  const { esc, money, toast, errMsg, fee, SHIP } = FY;
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'fy_cart_v1';
+  let settings = { ...FY.DEMO_SETTINGS };
+  let products = [];
+  let cat = '全部';
+  let cart = {};
+  try { cart = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { cart = {}; }
+
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(cart)); renderCart(); };
+  const byId = (id) => products.find((p) => String(p.id) === String(id));
+  const lines = () => Object.entries(cart).map(([id, qty]) => ({ p: byId(id), qty })).filter((l) => l.p && l.qty > 0);
+  const subtotal = () => lines().reduce((a, l) => a + l.p.price * l.qty, 0);
+
+  function lineLink() {
+    return settings.line_url || (settings.line_id && !settings.line_id.startsWith('[') ? 'https://line.me/R/ti/p/' + encodeURIComponent(settings.line_id) : '#contact');
+  }
+
+  function renderShopInfo() {
+    $('fAddr').textContent = settings.pickup_address;
+    $('fPhone').textContent = '電話 ' + settings.phone;
+    $('fLine').textContent = 'LINE ' + settings.line_id;
+    $('fEmail').textContent = 'Email ' + settings.email;
+    $('fShip').textContent = `7-11 取貨 ${money(settings.fee_711)}・宅配 ${money(settings.fee_home)}` + (settings.free_shipping_over > 0 ? `，滿 ${money(settings.free_shipping_over)} 免運` : '');
+    document.querySelectorAll('.js-line').forEach((a) => { a.href = lineLink(); if (a.href.startsWith('http')) a.target = '_blank'; });
+  }
+
+  function renderFilters() {
+    const cats = ['全部', ...new Set(products.map((p) => p.category))];
+    $('filters').innerHTML = cats.map((c) => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+  }
+
+  function renderGrid() {
+    const list = products.filter((p) => cat === '全部' || p.category === cat);
+    $('grid').innerHTML = list.map((p) => `
+      <article class="prod">
+        <div class="pic">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+        ${p.award ? '<span class="tag">Great Taste 一星</span>' : ''}</div>
+        <div class="body">
+          <h3 class="serif">${esc(p.name)}</h3>
+          <p class="spec">${esc(p.spec)}</p>
+          ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
+          <div class="foot"><span class="price">${money(p.price)}</span>
+          ${p.stock > 0 ? `<button class="add" data-add="${p.id}">加入購物車</button>` : '<span class="soldout">暫時售完</span>'}</div>
+        </div>
+      </article>`).join('') || '<p class="muted">這個分類目前沒有商品。</p>';
+  }
+
+  function renderCart() {
+    const ls = lines();
+    $('cartCount').textContent = ls.reduce((a, l) => a + l.qty, 0);
+    $('cartItems').innerHTML = ls.length ? ls.map((l) => `
+      <div class="ci"><div class="t"><b>${esc(l.p.name)}</b><small>${esc(l.p.spec)}・${money(l.p.price)}</small></div>
+      <div class="qty"><button data-dec="${l.p.id}" aria-label="減少 ${esc(l.p.name)}">−</button><span>${l.qty}</span><button data-inc="${l.p.id}" aria-label="增加 ${esc(l.p.name)}">＋</button></div></div>`).join('')
+      : '<p class="muted" style="padding:24px 0">購物車是空的，去挑點好米吧。</p>';
+    const sub = subtotal();
+    $('cartSub').textContent = money(sub);
+    const gap = settings.free_shipping_over - sub;
+    $('freeHint').textContent = sub === 0 ? '' : settings.free_shipping_over > 0 ? (gap > 0 ? `再買 ${money(gap)} 就免運費` : '已達免運門檻') : '';
+    $('toCheckout').disabled = ls.length === 0;
+  }
+
+  function openCart(open) {
+    $('drawer').classList.toggle('open', open); $('overlay').classList.toggle('open', open);
+    $('drawer').setAttribute('aria-hidden', String(!open));
+  }
+
+  function shipOpts() {
+    const o = [];
+    if (settings.enable_711) o.push(['711', '7-11 取貨', `運費 ${money(settings.fee_711)}`]);
+    if (settings.enable_home) o.push(['home', '宅配到府', `運費 ${money(settings.fee_home)}`]);
+    if (settings.enable_pickup) o.push(['pickup', '到加工場自取', settings.fee_pickup ? `運費 ${money(settings.fee_pickup)}` : '免運費']);
+    return o;
+  }
+  function payOpts() {
+    const o = [];
+    if (settings.enable_transfer) o.push(['transfer', '銀行轉帳', `下單後 ${settings.transfer_days} 天內匯款`]);
+    if (settings.enable_cash) o.push(['cash', settings.cash_label, '取貨時付現']);
+    return o;
+  }
+  const radios = (name, opts) => opts.map(([v, t, s], i) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${i === 0 ? 'checked' : ''}><span><b>${esc(t)}</b><small>${esc(s)}</small></span></label>`).join('');
+
+  function checkoutForm() {
+    if (!FY.ready) {
+      return `<h2 class="serif" id="coTitle">線上下單即將開放</h2>
+        <p>網站還在最後設定中，現在請先透過 LINE 告訴我們想買的商品，阿銘會親自回覆你。</p>
+        <a class="btn line" href="${esc(lineLink())}" target="_blank" rel="noopener">透過 LINE 訂購</a>`;
+    }
+    return `<h2 class="serif" id="coTitle">填寫訂購資料</h2>
+    <form class="form" id="coForm" novalidate>
+      <label class="field">收件人姓名<input name="name" autocomplete="name" required maxlength="40"></label>
+      <label class="field">手機<small>查詢訂單時會用到</small><input name="phone" type="tel" autocomplete="tel" required inputmode="tel" placeholder="09xx-xxx-xxx"></label>
+      <label class="field">Email（選填）<input name="email" type="email" autocomplete="email"></label>
+      <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">取貨方式</legend><div class="opts">${radios('ship_method', shipOpts())}</div></fieldset>
+      <label class="field" id="detailField"><span id="detailLabel">取貨門市</span><small id="detailHint"></small><input name="ship_detail" maxlength="200"></label>
+      <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">付款方式</legend><div class="opts">${radios('payment_method', payOpts())}</div></fieldset>
+      <label class="field">備註（選填）<textarea name="note" maxlength="500" placeholder="例如：送禮用、希望收件時間"></textarea></label>
+      <div class="summary" id="coSummary"></div>
+      <div class="err" id="coErr" hidden></div>
+      <button class="btn" type="submit" id="coSubmit">送出訂單</button>
+      <p class="muted" style="margin:0;font-size:13px">${esc(settings.ship_days)}。</p>
+    </form>`;
+  }
+
+  function updateCheckout() {
+    const f = $('coForm'); if (!f) return;
+    const ship = (f.ship_method && f.ship_method.value) || '711';
+    const df = $('detailField');
+    df.hidden = ship === 'pickup';
+    $('detailLabel').textContent = ship === '711' ? '取貨門市' : '收件地址';
+    $('detailHint').innerHTML = ship === '711' ? '請填門市名稱或店號，可到 <a href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener">7-11 門市查詢</a> 找' : ship === 'home' ? '請填完整地址' : '';
+    f.ship_detail.placeholder = ship === '711' ? '例：大埤門市' : '例：雲林縣大埤鄉○○路○號';
+    const sub = subtotal(), fe = fee(settings, ship, sub);
+    $('coSummary').innerHTML = lines().map((l) => `<div class="row"><span>${esc(l.p.name)} × ${l.qty}</span><span>${money(l.p.price * l.qty)}</span></div>`).join('')
+      + `<div class="row muted"><span>運費</span><span>${fe ? money(fe) : '免運'}</span></div><div class="row total"><span>合計</span><span>${money(sub + fe)}</span></div>`;
+  }
+
+  function openCheckout() {
+    openCart(false);
+    $('coBody').innerHTML = checkoutForm();
+    $('checkout').classList.add('open');
+    updateCheckout();
+    const f = $('coForm');
+    if (f) { f.addEventListener('change', updateCheckout); f.addEventListener('submit', submitOrder); f.querySelector('[name=name]').focus(); }
+  }
+  const closeCheckout = () => $('checkout').classList.remove('open');
+
+  async function submitOrder(e) {
+    e.preventDefault();
+    const f = e.target, err = $('coErr');
+    const data = Object.fromEntries(new FormData(f).entries());
+    const msg = !data.name.trim() ? '請填寫收件人姓名'
+      : data.phone.replace(/[^0-9]/g, '').length < 8 ? '請填寫正確的手機號碼'
+      : data.ship_method !== 'pickup' && !data.ship_detail.trim() ? (data.ship_method === '711' ? '請填寫取貨門市' : '請填寫收件地址') : '';
+    if (msg) { err.textContent = msg; err.hidden = false; return; }
+    err.hidden = true;
+    const btn = $('coSubmit'); btn.disabled = true; btn.textContent = '送出中…';
+    try {
+      const items = lines().map((l) => ({ product_id: l.p.id, qty: l.qty }));
+      const { data: res, error } = await FY.sb.rpc('place_order', { customer: data, items });
+      if (error) throw error;
+      cart = {}; save();
+      showDone(res, data);
+      products = await FY.loadProducts(); renderGrid();
+    } catch (ex) {
+      err.textContent = errMsg(ex); err.hidden = false; btn.disabled = false; btn.textContent = '送出訂單';
+    }
+  }
+
+  function showDone(res, data) {
+    const transfer = res.payment_method === 'transfer';
+    $('coBody').innerHTML = `<h2 class="serif" id="coTitle">訂單成立，謝謝你！</h2>
+      <div class="ok-box"><div>訂單編號</div><div style="font-size:26px;font-weight:700;letter-spacing:.04em">${esc(res.order_no)}</div><div>應付金額 <b>${money(res.total)}</b>（含運費 ${money(res.shipping_fee)}）</div></div>
+      ${transfer ? `<p style="margin:18px 0 8px;font-weight:700">請在 ${settings.transfer_days} 天內匯款到以下帳戶：</p>
+      <dl class="bank"><dt>銀行</dt><dd>${esc(settings.bank_name)} ${esc(settings.bank_branch)}</dd><dt>戶名</dt><dd>${esc(settings.bank_account_name)}</dd><dt>帳號</dt><dd>${esc(settings.bank_account_no)}</dd><dt>金額</dt><dd>${money(res.total)}</dd></dl>
+      <p>匯款後，請到 <a href="order.html?no=${encodeURIComponent(res.order_no)}">查詢訂單</a> 填寫帳號末五碼，我們確認收款後就會出貨。</p>`
+      : `<p style="margin:18px 0">${esc(settings.cash_label)}，取貨時付款即可。我們準備好會再通知你。</p>`}
+      <p class="muted" style="font-size:14px">請截圖或記下訂單編號，之後用「訂單編號＋手機 ${esc(data.phone)}」就能查詢進度。</p>
+      <button class="btn dark" id="doneClose">好的</button>`;
+    $('doneClose').onclick = closeCheckout;
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.cat) { cat = d.cat; renderFilters(); renderGrid(); }
+    else if (d.add) { const p = byId(d.add); const q = (cart[d.add] || 0) + 1; if (q > p.stock) return toast('庫存不足'); cart[d.add] = q; save(); toast(`已加入：${p.name}`); }
+    else if (d.inc) { const p = byId(d.inc); if (cart[d.inc] + 1 > p.stock) return toast('庫存不足'); cart[d.inc]++; save(); }
+    else if (d.dec) { cart[d.dec]--; if (cart[d.dec] <= 0) delete cart[d.dec]; save(); }
+  });
+  $('openCart').onclick = () => openCart(true);
+  $('closeCart').onclick = () => openCart(false);
+  $('overlay').onclick = () => openCart(false);
+  $('toCheckout').onclick = openCheckout;
+  $('closeCo').onclick = closeCheckout;
+  $('checkout').addEventListener('click', (e) => { if (e.target.id === 'checkout') closeCheckout(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { openCart(false); closeCheckout(); } });
+
+  (async function init() {
+    if (!FY.ready) $('setupBar').hidden = false;
+    try {
+      [settings, products] = await Promise.all([FY.loadSettings(), FY.loadProducts()]);
+    } catch (e) {
+      $('grid').innerHTML = `<p class="err">商品載入失敗：${esc(errMsg(e))}</p>`;
+      return;
+    }
+    Object.keys(cart).forEach((id) => { if (!byId(id)) delete cart[id]; });
+    renderShopInfo(); renderFilters(); renderGrid(); renderCart();
+  })();
+})();
