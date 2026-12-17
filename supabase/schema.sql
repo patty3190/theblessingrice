@@ -26,11 +26,11 @@ create table if not exists public.settings (
   bank_account_name text not null default '[戶名]',
   bank_account_no text not null default '[帳號]',
   transfer_days int not null default 3,
-  pickup_address text not null default '雲林縣大埤鄉 [地址]',
-  line_id text not null default '[LINE 官方帳號 ID]',
+  pickup_address text not null default '雲林縣大埤鄉大埤路399-1號',
+  line_id text not null default '@348dlbqj',
   line_url text not null default '',
-  phone text not null default '[電話]',
-  email text not null default '[信箱]',
+  phone text not null default '0906-660-740',
+  email text not null default 'theblessingrice@gmail.com',
   ship_days text not null default '付款確認後 2–3 個工作天出貨',
   updated_at timestamptz not null default now()
 );
@@ -173,6 +173,7 @@ begin
     if v_qty is null or v_qty < 1 or v_qty > 50 then raise exception '數量不正確'; end if;
     select * into p from public.products where id = (it->>'product_id')::bigint and active for update;
     if not found then raise exception '有商品已下架，請重新整理頁面'; end if;
+    if p.price <= 0 then raise exception '「%」目前請透過 LINE 洽詢', p.name; end if;
     if p.stock < v_qty then raise exception '「%」庫存只剩 % 件', p.name, p.stock; end if;
     update public.products set stock = stock - v_qty where id = p.id;
     insert into public.order_items (order_id, product_id, name, spec, price, qty) values (v_id, p.id, p.name, p.spec, p.price, v_qty);
@@ -249,14 +250,15 @@ grant execute on function public.is_admin() to anon, authenticated;
 
 insert into public.products (name, spec, category, price, stock, award, sort, description)
 select * from (values
-  ('福運稻好米・白米', '2kg 真空包', '米', 320, 50, true, 10, '雲林大埤自家稻田種植，2026 Great Taste 一星。'),
-  ('胚芽米', '2kg', '米', 340, 30, false, 20, '保留胚芽的營養與香氣。'),
-  ('糙米', '2kg', '米', 300, 30, false, 30, '自家種植的糙米。'),
-  ('玄米茶', '茶包 15 入', '玄米茶', 280, 50, true, 40, '2026 Great Taste 一星。'),
-  ('阿里山玄米紅茶', '茶包 12 入', '玄米茶', 350, 40, true, 50, '2026 Great Taste 一星。'),
-  ('阿里山玄米烏龍茶', '茶包 12 入', '玄米茶', 350, 40, false, 60, ''),
-  ('玄米甘酒', '300ml', '甘酒', 220, 20, false, 70, ''),
-  ('香檬甘酒', '300ml', '甘酒', 240, 20, false, 80, ''),
-  ('自產糙米米餅', '10 片入', '點心', 150, 40, false, 90, '')
+  ('白米', '一斤', '米', 80, 50, true, 10, ''),
+  ('糙米', '一斤', '米', 90, 50, false, 20, ''),
+  ('胚芽米', '一斤', '米', 90, 50, false, 30, ''),
+  ('玄米茶', '12 入', '玄米茶', 250, 50, true, 40, ''),
+  ('阿里山玄米紅茶', '12 入', '玄米茶', 350, 40, true, 50, ''),
+  ('阿里山玄米烏龍茶', '12 入', '玄米茶', 300, 40, false, 60, ''),
+  ('阿里山玄米咖啡', '單包裝', '玄米茶', 40, 100, false, 70, ''),
+  ('玄米甘酒', '300ml', '甘酒', 300, 20, false, 80, ''),
+  ('香檬甘酒', '300ml', '甘酒', 360, 20, false, 90, ''),
+  ('糙米餅', '70 克', '米食', 100, 40, false, 100, '不油炸、無添加。')
 ) as v(name, spec, category, price, stock, award, sort, description)
 where not exists (select 1 from public.products);

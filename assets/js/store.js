@@ -15,37 +15,64 @@
   const subtotal = () => lines().reduce((a, l) => a + l.p.price * l.qty, 0);
 
   function lineLink() {
-    return settings.line_url || (settings.line_id && !settings.line_id.startsWith('[') ? 'https://line.me/R/ti/p/' + encodeURIComponent(settings.line_id) : '#contact');
+    if (settings.line_url) return settings.line_url;
+    const id = (settings.line_id || '').trim();
+    if (!id || id.startsWith('[')) return '#contact';
+    return 'https://line.me/R/ti/p/' + encodeURIComponent(id.startsWith('@') ? id : '@' + id);
   }
 
+  const SERIES = [
+    { code: 'A', cat: '米', title: '台灣優質米系列', en: 'RICE', lead: '一碗好飯，從一粒米開始。', desc: '來自自家稻田，提供不同加工方式的米品。' },
+    { code: 'B', cat: '玄米茶', title: '玄米茶系列', en: 'BROWN RICE TEA', lead: '把米香，變成生活中的不同風味。', desc: '以自家糙米為基礎，結合不同茶葉與咖啡風味。' },
+    { code: 'C', cat: '甘酒', title: '甘酒系列', en: 'AMAZAKE', lead: '用自家種植的糙米，研發不同風味的甘酒。', desc: '無酒精，用糙米與米麴發酵製成，富含葡萄糖、胺基酸、維生素 B 群與發酵產物。' },
+    { code: 'D', cat: '清酒', title: '清酒系列', en: 'SAKE', lead: '從自己種的米，開發一瓶清酒。', desc: '使用自家種植的糙米作為釀造原料，不嗆、辛辣，順口甘甜，保留糙米最佳營養。', sake: true },
+    { code: 'E', cat: '米食', title: '米食系列', en: 'RICE FOODS', lead: '一粒米，也能變成好吃的點心。', desc: '產品特色：不油炸、無添加。' }
+  ];
+
   function renderShopInfo() {
-    $('fAddr').textContent = settings.pickup_address;
-    $('fPhone').textContent = '電話 ' + settings.phone;
-    $('fLine').textContent = 'LINE ' + settings.line_id;
-    $('fEmail').textContent = 'Email ' + settings.email;
-    $('fShip').textContent = `7-11 取貨 ${money(settings.fee_711)}・宅配 ${money(settings.fee_home)}` + (settings.free_shipping_over > 0 ? `，滿 ${money(settings.free_shipping_over)} 免運` : '');
-    document.querySelectorAll('.js-line').forEach((a) => { a.href = lineLink(); if (a.href.startsWith('http')) a.target = '_blank'; });
+    const tel = settings.phone.replace(/[^0-9+]/g, '');
+    $('cPhone').innerHTML = tel ? `<a href="tel:${esc(tel)}">${esc(settings.phone)}</a>` : esc(settings.phone);
+    $('cLine').innerHTML = `<a class="js-line" href="#contact">${esc(settings.line_id)}</a>`;
+    $('cEmail').innerHTML = settings.email.includes('@') ? `<a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>` : esc(settings.email);
+    $('cAddr').textContent = settings.pickup_address;
+    if (settings.email.includes('@')) $('coopBtn').href = `mailto:${settings.email}?subject=${encodeURIComponent('福運稻 合作洽詢')}`;
+    document.querySelectorAll('.js-line').forEach((a) => { a.href = lineLink(); if (a.href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; } });
   }
 
   function renderFilters() {
-    const cats = ['全部', ...new Set(products.map((p) => p.category))];
-    $('filters').innerHTML = cats.map((c) => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+    const cats = [['全部', '全部'], ...SERIES.map((x) => [x.cat, x.title.replace('系列', '')])];
+    $('filters').innerHTML = cats.map(([c, l]) => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(l)}</button>`).join('');
   }
 
-  function renderGrid() {
-    const list = products.filter((p) => cat === '全部' || p.category === cat);
-    $('grid').innerHTML = list.map((p) => `
-      <article class="prod">
+  function card(p) {
+    const buy = p.price > 0 && p.stock > 0;
+    return `<article class="prod">
         <div class="pic">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
         ${p.award ? '<span class="tag">Great Taste 一星</span>' : ''}</div>
         <div class="body">
           <h3 class="serif">${esc(p.name)}</h3>
           <p class="spec">${esc(p.spec)}</p>
           ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
-          <div class="foot"><span class="price">${money(p.price)}</span>
-          ${p.stock > 0 ? `<button class="add" data-add="${p.id}">加入購物車</button>` : '<span class="soldout">暫時售完</span>'}</div>
+          <div class="foot">${p.price > 0 ? `<span class="price">${money(p.price)}</span>` : '<span class="price ask">價格請洽 LINE</span>'}
+          ${buy ? `<button class="add" data-add="${p.id}">加入購物車</button>` : p.price > 0 ? '<span class="soldout">暫時售完</span>' : ''}</div>
         </div>
-      </article>`).join('') || '<p class="muted">這個分類目前沒有商品。</p>';
+      </article>`;
+  }
+
+  function renderGrid() {
+    const known = SERIES.map((x) => x.cat);
+    const extra = [...new Set(products.map((p) => p.category).filter((c) => !known.includes(c)))].map((c) => ({ code: '', cat: c, title: c, en: '', lead: '', desc: '' }));
+    const list = [...SERIES, ...extra].filter((x) => cat === '全部' || x.cat === cat);
+    $('series').innerHTML = list.map((x) => {
+      const items = products.filter((p) => p.category === x.cat);
+      if (!x.sake && !items.length) return '';
+      return `<div class="series"><div class="series-head">${x.code ? `<span class="series-code">${x.code}</span>` : ''}<h3 class="serif">${esc(x.title)}</h3>${x.en ? `<span class="en">${x.en}</span>` : ''}
+        ${x.lead ? `<p class="lead">${esc(x.lead)}</p>` : ''}${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</div>
+        ${x.sake ? `<div class="sake-card"><img src="assets/img/sake.jpg" alt="福稻純糙米清酒" loading="lazy"><div class="t"><h4 class="serif">福稻純糙米清酒</h4><p>依法酒類不於網路販售，購買請透過 LINE 洽詢或實體通路。</p>
+          <a class="btn line js-line" href="#contact">透過 LINE 洽詢</a><p style="margin:14px 0 0;font-weight:700;color:#F6F0E4">禁止酒駕，未滿十八歲請勿飲酒。</p></div></div>`
+          : `<div class="grid">${items.map(card).join('')}</div>`}</div>`;
+    }).join('') || '<p class="muted">這個系列目前沒有商品。</p>';
+    document.querySelectorAll('#series .js-line').forEach((a) => { a.href = lineLink(); if (a.href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; } });
   }
 
   function renderCart() {
@@ -166,7 +193,7 @@
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.cat) { cat = d.cat; renderFilters(); renderGrid(); }
-    else if (d.add) { const p = byId(d.add); const q = (cart[d.add] || 0) + 1; if (q > p.stock) return toast('庫存不足'); cart[d.add] = q; save(); toast(`已加入：${p.name}`); }
+    else if (d.add) { const p = byId(d.add); if (!p || p.price <= 0) return; const q = (cart[d.add] || 0) + 1; if (q > p.stock) return toast('庫存不足'); cart[d.add] = q; save(); toast(`已加入：${p.name}`); }
     else if (d.inc) { const p = byId(d.inc); if (cart[d.inc] + 1 > p.stock) return toast('庫存不足'); cart[d.inc]++; save(); }
     else if (d.dec) { cart[d.dec]--; if (cart[d.dec] <= 0) delete cart[d.dec]; save(); }
   });
@@ -183,7 +210,7 @@
     try {
       [settings, products] = await Promise.all([FY.loadSettings(), FY.loadProducts()]);
     } catch (e) {
-      $('grid').innerHTML = `<p class="err">商品載入失敗：${esc(errMsg(e))}</p>`;
+      $('series').innerHTML = `<p class="err">商品載入失敗：${esc(errMsg(e))}</p>`;
       return;
     }
     Object.keys(cart).forEach((id) => { if (!byId(id)) delete cart[id]; });

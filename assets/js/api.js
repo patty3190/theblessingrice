@@ -9,19 +9,20 @@
     fee_711: 60, fee_home: 100, fee_pickup: 0, free_shipping_over: 1500,
     enable_711: true, enable_home: true, enable_pickup: true, enable_transfer: true, enable_cash: true,
     cash_label: '現金（自取時付款）', bank_name: '[銀行名稱]', bank_branch: '[分行]', bank_account_name: '[戶名]',
-    bank_account_no: '[帳號]', transfer_days: 3, pickup_address: '雲林縣大埤鄉 [地址]', line_id: '[LINE 官方帳號 ID]',
-    line_url: '', phone: '[電話]', email: '[信箱]', ship_days: '付款確認後 2–3 個工作天出貨'
+    bank_account_no: '[帳號]', transfer_days: 3, pickup_address: '雲林縣大埤鄉大埤路399-1號', line_id: '@348dlbqj',
+    line_url: '', phone: '0906-660-740', email: 'theblessingrice@gmail.com', ship_days: '付款確認後 2–3 個工作天出貨'
   };
   const DEMO_PRODUCTS = [
-    [1, '福運稻好米・白米', '2kg 真空包', '米', 320, true, '雲林大埤自家稻田種植，2026 Great Taste 一星。'],
-    [2, '胚芽米', '2kg', '米', 340, false, '保留胚芽的營養與香氣。'],
-    [3, '糙米', '2kg', '米', 300, false, '自家種植的糙米。'],
-    [4, '玄米茶', '茶包 15 入', '玄米茶', 280, true, '2026 Great Taste 一星。'],
-    [5, '阿里山玄米紅茶', '茶包 12 入', '玄米茶', 350, true, '2026 Great Taste 一星。'],
-    [6, '阿里山玄米烏龍茶', '茶包 12 入', '玄米茶', 350, false, ''],
-    [7, '玄米甘酒', '300ml', '甘酒', 220, false, ''],
-    [8, '香檬甘酒', '300ml', '甘酒', 240, false, ''],
-    [9, '自產糙米米餅', '10 片入', '點心', 150, false, '']
+    [1, '白米', '一斤', '米', 80, true, ''],
+    [3, '糙米', '一斤', '米', 90, false, ''],
+    [2, '胚芽米', '一斤', '米', 90, false, ''],
+    [4, '玄米茶', '12 入', '玄米茶', 250, true, ''],
+    [5, '阿里山玄米紅茶', '12 入', '玄米茶', 350, true, ''],
+    [6, '阿里山玄米烏龍茶', '12 入', '玄米茶', 300, false, ''],
+    [10, '阿里山玄米咖啡', '單包裝', '玄米茶', 40, false, ''],
+    [7, '玄米甘酒', '300ml', '甘酒', 300, false, ''],
+    [8, '香檬甘酒', '300ml', '甘酒', 360, false, ''],
+    [9, '糙米餅', '70 克', '米食', 100, false, '不油炸、無添加。']
   ].map(([id, name, spec, category, price, award, description], i) => ({ id, name, spec, category, price, award, description, stock: 99, active: true, image_url: '', sort: i }));
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

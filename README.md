@@ -45,4 +45,6 @@
 | `admin/index.html`、`assets/js/admin.js` | 商家後台 |
 | `assets/js/config.js` | Supabase 連線設定 |
 | `supabase/schema.sql` | 資料庫結構、安全規則、下單流程 |
+| `supabase/update-2026-12-17.sql` | 一次性更新：新版售價、聯絡資訊、新增阿里山玄米咖啡（已建過資料表的人執行一次即可） |
+| `policy.html` | 運送與運費、退換貨、隱私權說明 |
 | `demo/` | 早期的後台示範畫面（假資料） |

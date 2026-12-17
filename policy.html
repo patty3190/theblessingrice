@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>購物須知｜福運稻</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 2C31 10 38 20 38 30C38 40 30 46 20 46C10 46 2 40 2 30C2 20 9 10 20 2Z' fill='%23E38A2C'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+.doc section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 28px;margin-bottom:24px;scroll-margin-top:90px}
+.doc h2{margin:0 0 14px;font-size:24px}
+.doc p,.doc li{font-size:16px;color:var(--ink2)}
+.doc table{border-collapse:collapse;width:100%;font-size:16px}
+.doc td,.doc th{border-top:1px solid var(--line);padding:10px 8px;text-align:left}
+</style>
+</head>
+<body>
+<header class="site-head">
+<div class="wrap">
+<a class="logo" href="index.html" aria-label="回福運稻首頁">
+<svg width="40" height="48" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 2C31 10 38 20 38 30C38 40 30 46 20 46C10 46 2 40 2 30C2 20 9 10 20 2Z" fill="#E38A2C"/><text x="20" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="Noto Serif TC, serif">福</text></svg>
+<span><b class="serif">福運稻</b><small>THE BLESSING RICE</small></span>
+</a>
+<nav class="site-nav"><a href="index.html#products">繼續購物</a><a href="order.html">查訂單</a></nav>
+</div>
+</header>
+<main class="wrap doc" style="max-width:820px;padding-top:48px;padding-bottom:80px">
+<h1 class="serif" style="font-size:36px;margin:0 0 28px">購物須知</h1>
+
+<section id="shipping">
+<h2 class="serif">運送方式與運費</h2>
+<table><tbody id="feeRows"><tr><td colspan="2" class="muted">載入中…</td></tr></tbody></table>
+<p id="freeLine"></p>
+<p id="shipDays"></p>
+<p>付款方式：銀行轉帳、現金。選擇轉帳的訂單，請在下單後 <span id="tDays">3</span> 天內完成匯款，並到「<a href="order.html">查詢訂單</a>」回報帳號末五碼，確認收款後安排出貨。</p>
+<p>福稻純糙米清酒依法不於網路販售，請透過 LINE 洽詢或實體通路購買。</p>
+</section>
+
+<section id="returns">
+<h2 class="serif">退換貨說明</h2>
+<ul>
+<li>收到商品後，請先確認品項、數量與包裝是否完整。若有寄錯、短少、包裝破損或品質問題，請在收到商品後 7 天內透過 LINE 或 Email 聯絡我們，並附上商品與外箱照片，我們會盡快為你換貨或退款。</li>
+<li>依《消費者保護法》，網路購物享有收到商品後 7 天的猶豫期（非試用期）。退回的商品須保持全新、未拆封、包裝完整。</li>
+<li>依《通訊交易解除權合理例外情事適用準則》，易於腐敗、保存期限較短或拆封後影響品質的食品（例如甘酒），拆封後恕不接受無瑕疵退貨。</li>
+<li>退款會在收到退回商品並確認後，以匯款方式退還至你指定的帳戶。</li>
+</ul>
+</section>
+
+<section id="privacy">
+<h2 class="serif">隱私權政策</h2>
+<ul>
+<li>我們只蒐集完成訂單所需的資料：姓名、手機、Email（選填）、取貨門市或地址，以及匯款末五碼。</li>
+<li>這些資料只用於處理訂單、出貨、聯絡你與售後服務，不會出售或提供給無關的第三方；出貨時會提供給物流業者作為配送使用。</li>
+<li>訂單資料存放於具安全加密的雲端資料庫，只有福運稻的管理人員可以查看。</li>
+<li>你可以隨時聯絡我們查詢、更正或刪除你的個人資料。</li>
+<li>本網站不使用廣告追蹤；購物車內容只存在你自己的瀏覽器中。</li>
+</ul>
+</section>
+
+<section id="contact-info">
+<h2 class="serif">聯絡我們</h2>
+<p>電話：<a href="tel:0906660740">0906-660-740</a><br>LINE：<a href="https://line.me/R/ti/p/%40348dlbqj" target="_blank" rel="noopener">@348dlbqj</a><br>Email：<a href="mailto:theblessingrice@gmail.com">theblessingrice@gmail.com</a><br>地址：雲林縣大埤鄉大埤路399-1號</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/api.js"></script>
+<script>
+FY.loadSettings().catch(() => FY.DEMO_SETTINGS).then((s) => {
+  const rows = [];
+  if (s.enable_711) rows.push(['7-11 取貨', FY.money(s.fee_711)]);
+  if (s.enable_home) rows.push(['宅配到府', FY.money(s.fee_home)]);
+  if (s.enable_pickup) rows.push(['到加工場自取（' + s.pickup_address + '）', s.fee_pickup ? FY.money(s.fee_pickup) : '免運費']);
+  document.getElementById('feeRows').innerHTML = rows.map(([a, b]) => `<tr><th>${FY.esc(a)}</th><td>${b}</td></tr>`).join('');
+  document.getElementById('freeLine').textContent = s.free_shipping_over > 0 ? `單筆訂單商品金額滿 ${FY.money(s.free_shipping_over)} 免運費。` : '';
+  document.getElementById('shipDays').textContent = s.ship_days + '。';
+  document.getElementById('tDays').textContent = s.transfer_days;
+});
+</script>
+</body>
+</html>
