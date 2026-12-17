@@ -194,3 +194,5 @@ button{cursor:pointer}
 @media (min-width:1001px){.mobile-menu{display:none!important}}
 .cart-btn{white-space:nowrap;flex:none}.menu-btn{flex:none}
 @media (max-width:380px){.logo small{display:none}}
+.sake-card img{object-position:center;background:#fff}
+.prod .pic:has(img){background:#fff}

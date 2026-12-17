@@ -44,10 +44,13 @@
     $('filters').innerHTML = cats.map(([c, l]) => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(l)}</button>`).join('');
   }
 
+  // 商品照片：後台有填圖片網址就用後台的，否則依商品名稱對應
+  const PIMG = { '白米': 'white-rice', '糙米': 'brown-rice', '胚芽米': 'germ-rice', '玄米茶': 'genmaicha', '阿里山玄米紅茶': 'black-tea', '阿里山玄米烏龍茶': 'oolong', '阿里山玄米咖啡': 'coffee', '玄米甘酒': 'amazake', '香檬甘酒': 'shekwasha-amazake', '糙米餅': 'rice-cracker' };
+  const imgOf = (p) => p.image_url || (PIMG[p.name] ? `assets/img/products/${PIMG[p.name]}.jpg` : '');
   function card(p) {
     const buy = p.price > 0 && p.stock > 0;
     return `<article class="prod">
-        <div class="pic">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+        <div class="pic">${imgOf(p) ? `<img src="${esc(imgOf(p))}" alt="${esc(p.name)} ${esc(p.spec)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
         ${p.award ? '<span class="tag">Great Taste 一星</span>' : ''}</div>
         <div class="body">
           <h3 class="serif">${esc(p.name)}</h3>
@@ -68,7 +71,7 @@
       if (!x.sake && !items.length) return '';
       return `<div class="series"><div class="series-head">${x.code ? `<span class="series-code">${x.code}</span>` : ''}<h3 class="serif">${esc(x.title)}</h3>${x.en ? `<span class="en">${x.en}</span>` : ''}
         ${x.lead ? `<p class="lead">${esc(x.lead)}</p>` : ''}${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</div>
-        ${x.sake ? `<div class="sake-card"><img src="assets/img/sake.jpg" alt="福稻純糙米清酒" loading="lazy"><div class="t"><h4 class="serif">福稻純糙米清酒</h4><p>依法酒類不於網路販售，購買請透過 LINE 洽詢或實體通路。</p>
+        ${x.sake ? `<div class="sake-card"><img src="assets/img/products/sake-bottle.jpg" alt="福稻純糙米清酒酒瓶與外盒" loading="lazy"><div class="t"><h4 class="serif">福稻純糙米清酒</h4><p>依法酒類不於網路販售，購買請透過 LINE 洽詢或實體通路。</p>
           <a class="btn line js-line" href="#contact">透過 LINE 洽詢</a><p style="margin:14px 0 0;font-weight:700;color:#F6F0E4">禁止酒駕，未滿十八歲請勿飲酒。</p></div></div>`
           : `<div class="grid">${items.map(card).join('')}</div>`}</div>`;
     }).join('') || '<p class="muted">這個系列目前沒有商品。</p>';
