@@ -1,6 +1,7 @@
--- 新訂單 Email 通知（用 Gmail 寄，透過 Google Apps Script）
+-- 新訂單 Email 通知
 -- 用法：Supabase → SQL Editor → New query，貼上整份，按 Run。可以重複執行。
--- 之後到後台「運送與金流設定」貼上 Apps Script 網址即可。
+-- 官網訂單成立時，資料庫會呼叫下面的通知網址（預設是 Supabase 的 notify-order 程式，用 Resend 寄信）。
+-- 若改用 Google Apps Script，到後台「運送與金流設定」換成 Apps Script 網址即可。
 
 create extension if not exists pg_net;
 
@@ -11,6 +12,8 @@ create table if not exists public.notify_config (
   updated_at timestamptz not null default now()
 );
 insert into public.notify_config (id) values (1) on conflict (id) do nothing;
+update public.notify_config set email_hook_url = 'https://chkmmzblqwqjfsmzrarq.supabase.co/functions/v1/notify-order', updated_at = now()
+  where id = 1 and email_hook_url = '';
 alter table public.notify_config enable row level security;
 drop policy if exists "notify admin read" on public.notify_config;
 create policy "notify admin read" on public.notify_config for select using (public.is_admin());
