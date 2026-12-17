@@ -50,7 +50,7 @@
     const steps = ['unpaid', 'paid', 'shipped', 'done'];
     const idx = steps.indexOf(o.status);
     const bank = settings && o.payment_method === 'transfer' && o.status === 'unpaid'
-      ? `<dl class="bank" style="margin:12px 0"><dt>銀行</dt><dd>${esc(settings.bank_name)} ${esc(settings.bank_branch)}</dd><dt>戶名</dt><dd>${esc(settings.bank_account_name)}</dd><dt>帳號</dt><dd>${esc(settings.bank_account_no)}</dd><dt>金額</dt><dd>${money(o.total)}</dd></dl>` : '';
+      ? FY.bankViaLine(settings, o.total) : '';
     out.innerHTML = `<section style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px">
       <div class="row" style="align-items:center"><h2 style="margin:0;font-size:22px">${esc(o.order_no)}</h2>${badge(o.status)}</div>
       ${o.status !== 'cancelled' ? `<ol style="display:flex;gap:6px;list-style:none;padding:0;margin:0">${['待付款', '待出貨', '已出貨', '已完成'].map((t, i) => `<li style="flex:1;text-align:center;font-size:13px;padding:8px 0;border-radius:6px;background:${i <= idx ? '#E38A2C' : '#EFE6D5'};color:${i <= idx ? '#2A2620' : '#5E564A'};font-weight:${i === idx ? 700 : 400}">${t}</li>`).join('')}</ol>` : ''}

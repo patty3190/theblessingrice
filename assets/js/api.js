@@ -6,7 +6,7 @@
 
   // 還沒接上資料庫時，用這份資料顯示商品（不能下單）
   const DEMO_SETTINGS = {
-    fee_711: 60, fee_home: 100, fee_pickup: 0, free_shipping_over: 1500,
+    fee_711: 65, fee_home: 160, fee_pickup: 0, free_shipping_over: 1500, free_711_over: 600, kg_711: 10, kg_home: 20,
     enable_711: true, enable_home: true, enable_pickup: true, enable_transfer: true, enable_cash: true,
     cash_label: '現金（自取時付款）', bank_name: '[銀行名稱]', bank_branch: '[分行]', bank_account_name: '[戶名]',
     bank_account_no: '[帳號]', transfer_days: 3, pickup_address: '雲林縣大埤鄉大埤路399-1號', line_id: '@348dlbqj',
@@ -48,8 +48,19 @@
     if (/Failed to fetch|NetworkError/i.test(m)) return '網路連線有問題，請稍後再試';
     return m;
   }
+  function lineUrl(s) {
+    if (s.line_url) return s.line_url;
+    const id = String(s.line_id || '').trim();
+    return 'https://line.me/R/ti/p/' + encodeURIComponent(id.startsWith('@') ? id : '@' + id);
+  }
+  // 匯款帳號不放網站，請顧客用 LINE 聯絡小編
+  function bankViaLine(s, total) {
+    return `<div class="ok-box" style="margin:12px 0">匯款帳號請透過 LINE 聯絡小編索取${total != null ? `，應付金額 <b>${money(total)}</b>` : ''}。<br>
+      <a class="btn" style="margin-top:10px;display:inline-flex;align-items:center;background:#06C755;color:#fff;border-color:#06C755" href="${esc(lineUrl(s))}" target="_blank" rel="noopener">LINE 聯絡小編（${esc(s.line_id)}）</a></div>`;
+  }
   function fee(settings, ship, subtotal) {
-    if (settings.free_shipping_over > 0 && subtotal >= settings.free_shipping_over) return 0;
+    if (ship === '711' && settings.free_711_over > 0 && subtotal >= settings.free_711_over) return 0;
+    if (ship === 'home' && settings.free_shipping_over > 0 && subtotal >= settings.free_shipping_over) return 0;
     return ship === '711' ? settings.fee_711 : ship === 'home' ? settings.fee_home : settings.fee_pickup;
   }
   async function loadSettings() {
@@ -65,5 +76,5 @@
     return data;
   }
 
-  window.FY = { sb, ready, esc, money, STATUS, SHIP, PAY, SOURCE, badge, toast, errMsg, fee, loadSettings, loadProducts, DEMO_SETTINGS };
+  window.FY = { sb, ready, esc, money, STATUS, SHIP, PAY, SOURCE, badge, toast, errMsg, fee, lineUrl, bankViaLine, loadSettings, loadProducts, DEMO_SETTINGS };
 })();

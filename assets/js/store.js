@@ -84,8 +84,8 @@
       : '<p class="muted" style="padding:24px 0">購物車是空的，去挑點好米吧。</p>';
     const sub = subtotal();
     $('cartSub').textContent = money(sub);
-    const gap = settings.free_shipping_over - sub;
-    $('freeHint').textContent = sub === 0 ? '' : settings.free_shipping_over > 0 ? (gap > 0 ? `再買 ${money(gap)} 就免運費` : '已達免運門檻') : '';
+    const hint = (label, over) => over > 0 ? (sub >= over ? `${label}已免運` : `${label}再買 ${money(over - sub)} 免運`) : '';
+    $('freeHint').textContent = sub === 0 ? '' : [settings.enable_711 && hint('超商', settings.free_711_over), settings.enable_home && hint('宅配', settings.free_shipping_over)].filter(Boolean).join('；');
     $('toCheckout').disabled = ls.length === 0;
   }
 
@@ -96,14 +96,15 @@
 
   function shipOpts() {
     const o = [];
-    if (settings.enable_711) o.push(['711', '7-11 取貨', `運費 ${money(settings.fee_711)}`]);
-    if (settings.enable_home) o.push(['home', '宅配到府', `運費 ${money(settings.fee_home)}`]);
+    const free = (over) => over > 0 ? `，滿 ${money(over)} 免運` : '';
+    if (settings.enable_711) o.push(['711', '7-11 取貨', `運費 ${money(settings.fee_711)}${free(settings.free_711_over)}・限重 ${settings.kg_711} 公斤`]);
+    if (settings.enable_home) o.push(['home', '宅配到府', `運費 ${money(settings.fee_home)}${free(settings.free_shipping_over)}・限重 ${settings.kg_home} 公斤`]);
     if (settings.enable_pickup) o.push(['pickup', '到加工場自取', settings.fee_pickup ? `運費 ${money(settings.fee_pickup)}` : '免運費']);
     return o;
   }
   function payOpts() {
     const o = [];
-    if (settings.enable_transfer) o.push(['transfer', '銀行轉帳', `下單後 ${settings.transfer_days} 天內匯款`]);
+    if (settings.enable_transfer) o.push(['transfer', '銀行轉帳', `匯款帳號請 LINE 洽小編，${settings.transfer_days} 天內匯款`]);
     if (settings.enable_cash) o.push(['cash', settings.cash_label, '取貨時付現']);
     return o;
   }
@@ -180,8 +181,8 @@
     const transfer = res.payment_method === 'transfer';
     $('coBody').innerHTML = `<h2 class="serif" id="coTitle">訂單成立，謝謝你！</h2>
       <div class="ok-box"><div>訂單編號</div><div style="font-size:26px;font-weight:700;letter-spacing:.04em">${esc(res.order_no)}</div><div>應付金額 <b>${money(res.total)}</b>（含運費 ${money(res.shipping_fee)}）</div></div>
-      ${transfer ? `<p style="margin:18px 0 8px;font-weight:700">請在 ${settings.transfer_days} 天內匯款到以下帳戶：</p>
-      <dl class="bank"><dt>銀行</dt><dd>${esc(settings.bank_name)} ${esc(settings.bank_branch)}</dd><dt>戶名</dt><dd>${esc(settings.bank_account_name)}</dd><dt>帳號</dt><dd>${esc(settings.bank_account_no)}</dd><dt>金額</dt><dd>${money(res.total)}</dd></dl>
+      ${transfer ? `<p style="margin:18px 0 8px;font-weight:700">請在 ${settings.transfer_days} 天內完成匯款。</p>
+      ${FY.bankViaLine(settings, res.total)}
       <p>匯款後，請到 <a href="order.html?no=${encodeURIComponent(res.order_no)}">查詢訂單</a> 填寫帳號末五碼，我們確認收款後就會出貨。</p>`
       : `<p style="margin:18px 0">${esc(settings.cash_label)}，取貨時付款即可。我們準備好會再通知你。</p>`}
       <p class="muted" style="font-size:14px">請截圖或記下訂單編號，之後用「訂單編號＋手機 ${esc(data.phone)}」就能查詢進度。</p>

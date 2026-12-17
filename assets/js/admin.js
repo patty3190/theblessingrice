@@ -325,12 +325,12 @@
     <form id="sf" style="display:flex;flex-direction:column;gap:18px;max-width:900px">
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">運送方式</h2>
         ${sw('enable_711', '7-11 取貨', '顧客填門市名稱，你到 7-11 寄件')}${sw('enable_home', '宅配到府', '顧客填地址')}${sw('enable_pickup', '到加工場自取', '顯示下面的自取地址')}
-        <div class="grid2" style="margin-top:10px">${inp('fee_711', '7-11 運費', 'number')}${inp('fee_home', '宅配運費', 'number')}${inp('fee_pickup', '自取費用', 'number')}${inp('free_shipping_over', '滿額免運（0 = 不提供）', 'number')}</div>
+        <div class="grid2" style="margin-top:10px">${inp('fee_711', '7-11 運費', 'number')}${inp('fee_home', '宅配運費', 'number')}${inp('fee_pickup', '自取費用', 'number')}${inp('free_711_over', '超商滿額免運（0 = 不提供）', 'number')}${inp('free_shipping_over', '宅配滿額免運（0 = 不提供）', 'number')}${inp('kg_711', '超商限重（公斤）', 'number')}${inp('kg_home', '宅配限重（公斤）', 'number')}</div>
         <div class="grid2" style="margin-top:10px">${inp('pickup_address', '自取地址')}${inp('ship_days', '出貨時間說明')}</div></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">付款方式</h2>
-        ${sw('enable_transfer', '銀行轉帳', '下單後顯示匯款帳號，顧客回報末五碼')}${sw('enable_cash', '現金', '取貨或自取時付現')}
+        ${sw('enable_transfer', '銀行轉帳', '顧客透過 LINE 向小編索取帳號，匯款後回報末五碼')}${sw('enable_cash', '現金', '取貨或自取時付現')}
         <div class="grid2" style="margin-top:10px">${inp('cash_label', '現金選項的名稱')}${inp('transfer_days', '幾天內要匯款', 'number')}</div>
-        <div class="grid2" style="margin-top:10px">${inp('bank_name', '銀行名稱')}${inp('bank_branch', '分行')}${inp('bank_account_name', '戶名')}${inp('bank_account_no', '帳號')}</div></section>
+        <p class="muted" style="font-size:13px;margin:10px 0 0">網站不會顯示匯款帳號，選轉帳的顧客會看到「LINE 聯絡小編」按鈕（使用下面的 LINE 帳號）。</p></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">聯絡資訊（顯示在網站下方）</h2>
         <div class="grid2">${inp('line_id', 'LINE 官方帳號 ID（例：@fuyundao）')}${inp('line_url', 'LINE 加好友連結（選填）')}${inp('phone', '電話')}${inp('email', 'Email')}</div></section>
       <div class="err" id="sErr" hidden></div>

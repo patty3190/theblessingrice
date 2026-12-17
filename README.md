@@ -20,7 +20,7 @@
 5. **關掉公開註冊**：Authentication → Sign In / Providers → 關閉 Allow new users to sign up。後台帳號只由你自己新增。
 6. **把網站接上資料庫**：Project Settings → API，複製 Project URL 和 anon public key，填進 [`assets/js/config.js`](assets/js/config.js)。
    > anon key 本來就是公開用的，放在網站上沒關係。**service_role key 和資料庫密碼絕對不要放進網站或傳給別人。**
-7. 打開商家後台，到「運送與金流設定」填好匯款帳號、運費、LINE ID；到「商品與庫存」改好售價和庫存。
+7. 打開商家後台，到「運送與金流設定」確認運費、免運門檻、LINE ID（匯款帳號不放網站，顧客會用 LINE 問小編）；到「商品與庫存」改好售價和庫存。
 
 ## 每天怎麼用
 

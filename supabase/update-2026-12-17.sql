@@ -1,7 +1,12 @@
 -- 2026-12-17 更新：新的商品價格與聯絡資訊
 -- 用法：Supabase → SQL Editor → New query，貼上整份，按 Run。只要執行一次。
 
--- 1. 價格為 0 的商品不能線上下單
+-- 0. 新增設定欄位：超商免運門檻、限重
+alter table public.settings add column if not exists free_711_over int not null default 600;
+alter table public.settings add column if not exists kg_711 int not null default 10;
+alter table public.settings add column if not exists kg_home int not null default 20;
+
+-- 1. 價格為 0 的商品不能線上下單；超商、宅配各自的免運門檻
 create or replace function public.place_order(customer jsonb, items jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -58,7 +63,8 @@ begin
   end loop;
 
   v_fee := case v_ship when '711' then s.fee_711 when 'home' then s.fee_home else s.fee_pickup end;
-  if s.free_shipping_over > 0 and v_sub >= s.free_shipping_over then v_fee := 0; end if;
+  if v_ship = '711' and s.free_711_over > 0 and v_sub >= s.free_711_over then v_fee := 0; end if;
+  if v_ship = 'home' and s.free_shipping_over > 0 and v_sub >= s.free_shipping_over then v_fee := 0; end if;
   update public.orders set subtotal = v_sub, shipping_fee = v_fee, total = v_sub + v_fee where id = v_id;
 
   return jsonb_build_object('order_no', v_no, 'subtotal', v_sub, 'shipping_fee', v_fee, 'total', v_sub + v_fee, 'payment_method', v_pay);
@@ -70,6 +76,9 @@ update public.settings set
   line_id = '@348dlbqj',
   email = 'theblessingrice@gmail.com',
   pickup_address = '雲林縣大埤鄉大埤路399-1號',
+  fee_711 = 65, fee_home = 160,
+  free_711_over = 600, free_shipping_over = 1500,
+  kg_711 = 10, kg_home = 20,
   updated_at = now()
 where id = 1;
 

@@ -11,8 +11,8 @@ create table if not exists public.admins (
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
   shop_name text not null default '福運稻',
-  fee_711 int not null default 60,
-  fee_home int not null default 100,
+  fee_711 int not null default 65,
+  fee_home int not null default 160,
   fee_pickup int not null default 0,
   free_shipping_over int not null default 1500,
   enable_711 boolean not null default true,
@@ -34,6 +34,9 @@ create table if not exists public.settings (
   ship_days text not null default '付款確認後 2–3 個工作天出貨',
   updated_at timestamptz not null default now()
 );
+alter table public.settings add column if not exists free_711_over int not null default 600;
+alter table public.settings add column if not exists kg_711 int not null default 10;
+alter table public.settings add column if not exists kg_home int not null default 20;
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
 create table if not exists public.products (
@@ -181,7 +184,8 @@ begin
   end loop;
 
   v_fee := case v_ship when '711' then s.fee_711 when 'home' then s.fee_home else s.fee_pickup end;
-  if s.free_shipping_over > 0 and v_sub >= s.free_shipping_over then v_fee := 0; end if;
+  if v_ship = '711' and s.free_711_over > 0 and v_sub >= s.free_711_over then v_fee := 0; end if;
+  if v_ship = 'home' and s.free_shipping_over > 0 and v_sub >= s.free_shipping_over then v_fee := 0; end if;
   update public.orders set subtotal = v_sub, shipping_fee = v_fee, total = v_sub + v_fee where id = v_id;
 
   return jsonb_build_object('order_no', v_no, 'subtotal', v_sub, 'shipping_fee', v_fee, 'total', v_sub + v_fee, 'payment_method', v_pay);
