@@ -74,7 +74,7 @@
       <div class="brand"><svg width="30" height="36" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 2C31 10 38 20 38 30C38 40 30 46 20 46C10 46 2 40 2 30C2 20 9 10 20 2Z" fill="#E38A2C"/><text x="20" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">福</text></svg>
       <div style="line-height:1.2"><div class="serif" style="font-weight:900;font-size:18px;letter-spacing:.1em;color:#F6F0E4">福運稻</div><div style="font-size:12px;color:#B8AF9C">商家後台</div></div></div>
       <nav aria-label="後台選單" style="display:contents">${NAV.map(([k, l]) => `<button class="navbtn${st.page === k ? ' on' : ''}" ${st.page === k ? 'aria-current="page"' : ''} data-page="${k}">${l}</button>`).join('')}</nav>
-      <div class="side-foot"><span>${esc(st.user.email)}</span><button data-act="logout">登出</button><a href="../index.html" target="_blank" style="color:#F2C27A">查看前台 ↗</a></div>
+      <div class="side-foot"><span>${esc(st.user.email)}</span><button data-act="pwd">修改密碼</button><button data-act="logout">登出</button><a href="../index.html" target="_blank" style="color:#F2C27A">查看前台 ↗</a></div>
     </aside><main id="main">${pages[st.page]()}</main></div>`;
     bindPage();
   }
@@ -347,6 +347,34 @@
     toast('設定已儲存'); await loadAll(); render();
   }
 
+  // ---------- 修改密碼 ----------
+  function pwdModal() {
+    modalBox.innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0">修改密碼</h2><button class="btn" data-act="closeModal">關閉</button></div>
+    <p class="muted" style="margin:0">帳號：${esc(st.user.email)}</p>
+    <form id="pf" style="display:flex;flex-direction:column;gap:12px;max-width:360px">
+      <label class="f">新密碼（至少 8 個字）<input class="in" name="p1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="f">再輸入一次新密碼<input class="in" name="p2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="err" id="pErr" hidden></div>
+      <button class="btn dark" type="submit">更新密碼</button></form>`;
+    modal.classList.add('open');
+    const f = document.getElementById('pf'), err = document.getElementById('pErr');
+    f.elements.p1.focus();
+    f.onsubmit = async (e) => {
+      e.preventDefault(); err.hidden = true;
+      const p1 = f.elements.p1.value, p2 = f.elements.p2.value;
+      const msg = p1.length < 8 ? '密碼至少要 8 個字' : p1 !== p2 ? '兩次輸入的密碼不一樣' : '';
+      if (msg) { err.textContent = msg; err.hidden = false; return; }
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      btn.disabled = false;
+      if (error) {
+        err.textContent = /different from the old/i.test(error.message) ? '新密碼不能和舊密碼一樣' : /reauthentication|recent/i.test(error.message) ? '為了安全，請先登出再登入一次，然後馬上修改密碼' : errMsg(error);
+        err.hidden = false; return;
+      }
+      modal.classList.remove('open'); toast('密碼已更新，下次請用新密碼登入');
+    };
+  }
+
   // ---------- 事件 ----------
   function bindPage() {
     const q = document.getElementById('q');
@@ -368,7 +396,7 @@
     else if (d.saveprod) saveProduct(d.saveprod);
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, refresh, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });
