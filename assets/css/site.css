@@ -177,3 +177,20 @@ button{cursor:pointer}
 .site-nav a::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:2px;background:var(--orange,#E38A2C);transform:scaleX(0);transition:transform .2s}
 .site-nav a:hover::after,.site-nav a:focus-visible::after{transform:scaleX(1)}
 @media (max-width:720px){.hero .wrap{padding-top:88px}}
+
+/* 手機／平板選單 */
+.menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line2,#CBBEA6);border-radius:10px;background:#FFFDF8;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0;cursor:pointer}
+.menu-btn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+.menu-btn.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-btn.open span:nth-child(2){opacity:0}
+.menu-btn.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-menu{border-top:1px solid var(--line);background:#F6F0E4;padding:6px 24px 18px;display:flex;flex-direction:column}
+.mobile-menu[hidden]{display:none}
+.mobile-menu a{font-family:'LXGW WenKai TC','Noto Serif TC',serif;font-size:20px;font-weight:700;letter-spacing:.1em;color:var(--ink);text-decoration:none;padding:14px 4px;border-bottom:1px dashed #D8CCB4}
+.mobile-menu a:last-child{border-bottom:none}
+.mobile-menu a:active{color:var(--orange-text)}
+@media (max-width:1000px){.site-nav .nav-link{display:none}.menu-btn{display:flex}.site-head .wrap{flex-wrap:nowrap}.site-nav{flex-wrap:nowrap;gap:10px}}
+@media (max-width:420px){.logo{gap:8px}.logo small{font-size:9px;letter-spacing:.14em;white-space:nowrap}.cart-btn{padding:0 12px}}
+@media (min-width:1001px){.mobile-menu{display:none!important}}
+.cart-btn{white-space:nowrap;flex:none}.menu-btn{flex:none}
+@media (max-width:380px){.logo small{display:none}}
