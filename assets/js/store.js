@@ -203,11 +203,23 @@
   });
   $('openCart').onclick = () => openCart(true);
   $('closeCart').onclick = () => openCart(false);
-  $('overlay').onclick = () => openCart(false);
+  // 只有「按下」和「放開」都在背景上才算點背景，避免在輸入框裡選字、拖曳時放開滑鼠就把視窗關掉
+  let downOn = null;
+  document.addEventListener('mousedown', (e) => { downOn = e.target; }, true);
+  $('overlay').onclick = (e) => { if (downOn === e.target) openCart(false); };
   $('toCheckout').onclick = openCheckout;
   $('closeCo').onclick = closeCheckout;
-  $('checkout').addEventListener('click', (e) => { if (e.target.id === 'checkout') closeCheckout(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { openCart(false); closeCheckout(); } });
+  $('checkout').addEventListener('click', (e) => { if (e.target.id === 'checkout' && downOn === e.target && !formDirty()) closeCheckout(); });
+  // 已經填了資料就不要因為點到背景而關掉；中文輸入法選字時按 Esc 也不關
+  function formDirty() {
+    const f = $('coForm'); if (!f) return false;
+    return [...f.querySelectorAll('input:not([type=radio]),textarea')].some((i) => i.value.trim());
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
+    openCart(false);
+    if (!formDirty()) closeCheckout();
+  });
 
   (async function init() {
     if (!FY.ready) $('setupBar').hidden = false;
