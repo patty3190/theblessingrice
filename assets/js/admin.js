@@ -183,7 +183,7 @@
         <label class="f">電話<input class="in" name="phone" required></label>
         <label class="f">取貨方式<select class="in" name="ship_method"><option value="711">7-11 取貨</option><option value="home">宅配</option><option value="pickup">自取</option></select></label>
         <label class="f">門市或地址<input class="in" name="ship_detail"></label>
-        <label class="f">付款方式<select class="in" name="payment_method"><option value="transfer">轉帳</option><option value="cash">現金</option><option value="cod">貨到付款</option></select></label>
+        <label class="f">付款方式<select class="in" name="payment_method"><option value="transfer">轉帳</option><option value="cash">現金</option><option value="cod">黑貓貨到付款</option></select></label>
         <label class="f">目前狀態<select class="in" name="status"><option value="unpaid">待付款</option><option value="paid">已付款，待出貨</option><option value="shipped">已出貨</option><option value="done">已完成</option></select></label>
       </div>
       <div><b style="font-size:14px">商品數量</b><div class="grid2" style="margin-top:6px">${st.products.map((p) => `<label class="f" style="font-weight:400">${esc(p.name)} ${esc(p.spec)}（${money(p.price)}）<input class="in" type="number" min="0" value="0" data-pid="${p.id}"></label>`).join('')}</div></div>
