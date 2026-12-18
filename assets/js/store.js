@@ -141,6 +141,7 @@
       <label class="field" id="detailField"><span id="detailLabel">取貨門市</span><small id="detailHint"></small><input name="ship_detail" maxlength="200"><div id="cvsBox"></div></label>
       <fieldset class="field" style="border:none;padding:0;margin:0"><legend style="margin-bottom:6px">付款方式</legend><div class="opts" id="payOpts"></div></fieldset>
       <label class="field">備註（選填）<textarea name="note" maxlength="500" placeholder="例如：送禮用、希望收件時間"></textarea></label>
+      ${lineUser ? `<div class="line-chip">已連結 LINE：<b>${esc(lineUser.name)}</b>，小編會知道是你下的單</div>` : ''}
       <div class="summary" id="coSummary"></div>
       <div class="err" id="coErr" hidden></div>
       <button class="btn" type="submit" id="coSubmit">送出訂單</button>
@@ -254,6 +255,7 @@
     const btn = $('coSubmit'); btn.disabled = true; btn.textContent = '送出中…';
     try {
       const items = lines().map((l) => ({ product_id: l.p.id, qty: l.qty }));
+      if (lineUser) { data.line_user_id = lineUser.id; data.line_name = lineUser.name; }
       const { data: res, error } = await FY.sb.rpc('place_order', { customer: data, items });
       if (error) throw error;
       cart = {}; save(); cvs = null;
@@ -307,6 +309,23 @@
     if (!formDirty()) closeCheckout();
   });
 
+  // ---- 從 LINE 圖文選單（LIFF）進來時，取得客人的 LINE 名稱，下單時記在訂單上 ----
+  let lineUser = null;
+  function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  async function initLine() {
+    const id = String(settings.liff_id || '').trim(); if (!id) return;
+    const fromLine = /Line\//i.test(navigator.userAgent) || /liff/.test(location.search + location.hash) || sessionStorage.getItem('fy_liff') === '1';
+    if (!fromLine) return;
+    try {
+      await loadScript('https://static.line-scdn.net/liff/edge/2/sdk.js');
+      await window.liff.init({ liffId: id });
+      if (!window.liff.isLoggedIn()) { if (window.liff.isInClient()) window.liff.login(); return; }
+      sessionStorage.setItem('fy_liff', '1');
+      const p = await window.liff.getProfile();
+      if (p && /^U[0-9a-f]{32}$/.test(p.userId)) lineUser = { id: p.userId, name: String(p.displayName || '').slice(0, 60) };
+    } catch (e) { console.warn('LINE 連結失敗', e); }
+  }
+
   (async function init() {
     if (!FY.ready) $('setupBar').hidden = false;
     try {
@@ -317,6 +336,7 @@
     }
     Object.keys(cart).forEach((id) => { if (!byId(id)) delete cart[id]; });
     renderShopInfo(); renderFilters(); renderGrid(); renderCart();
+    initLine();
     if (pendingCvs && lines().length) { openCheckout(); restoreDraft(); setStore(pendingCvs); pendingCvs = null; }
   })();
 })();

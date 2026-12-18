@@ -103,7 +103,7 @@
         <input class="in" id="q" placeholder="搜尋訂單編號、姓名、電話" value="${esc(st.q)}" style="flex:1 1 220px;width:auto">
         <select class="in" id="src" style="width:auto"><option value="all">全部通路</option>${Object.entries(SOURCE).map(([k, l]) => `<option value="${k}" ${st.src === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="scroll"><table><thead><tr><th style="padding-left:14px">訂單編號</th><th>通路</th><th>下單時間</th><th>顧客</th><th>付款</th><th>取貨</th><th class="r">金額</th><th>狀態</th></tr></thead><tbody>
-      ${rows.map((o) => `<tr class="${o.id === st.sel ? 'sel' : ''}"><td style="padding-left:14px"><button class="link" data-sel="${o.id}">${esc(o.order_no)}</button></td><td>${srcChip(o.source)}</td><td class="muted">${fmtTime(o.created_at)}</td><td>${esc(o.customer_name)}</td>
+      ${rows.map((o) => `<tr class="${o.id === st.sel ? 'sel' : ''}"><td style="padding-left:14px"><button class="link" data-sel="${o.id}">${esc(o.order_no)}</button></td><td>${srcChip(o.source)}</td><td class="muted">${fmtTime(o.created_at)}</td><td>${esc(o.customer_name)}${o.line_name ? ` <span class="chip" style="background:#E7F8EE;color:#0B5A2E">LINE：${esc(o.line_name)}</span>` : ''}</td>
         <td>${o.payment_method === 'cod' ? '<span class="chip" style="background:#FDE3C8;color:#7A3B00;font-weight:700">貨到付款</span>' : PAY[o.payment_method]}${o.transfer_last5 && o.status === 'unpaid' ? ' <span class="chip" style="background:#FFF1C9;color:#6B4A00">已回報</span>' : ''}</td><td>${SHIP[o.ship_method]}</td><td class="r">${money(o.total)}</td><td>${badge(o.status)}</td></tr>`).join('')}
       </tbody></table></div>${rows.length ? '' : '<p class="muted" style="padding:28px;text-align:center;margin:0">沒有符合的訂單</p>'}</section>
       <section class="card side">${s ? orderDetail(s) : '<p class="muted">點左邊的訂單編號看明細</p>'}</section></div>`;
@@ -111,7 +111,7 @@
   function orderDetail(o) {
     return `<div class="row" style="align-items:center"><h2 style="margin:0;font-size:20px">${esc(o.order_no)}</h2>${badge(o.status)}</div>
     <div class="muted" style="font-size:13px">${new Date(o.created_at).toLocaleString('zh-TW')}・${srcChip(o.source)}</div>
-    <div class="sep"><b>收件人</b><div>${esc(o.customer_name)}　<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>${o.email ? `<div class="muted">${esc(o.email)}</div>` : ''}
+    <div class="sep"><b>收件人</b><div>${esc(o.customer_name)}${o.line_name ? ` <span class="chip" style="background:#E7F8EE;color:#0B5A2E">LINE：${esc(o.line_name)}</span>` : ''}　<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>${o.email ? `<div class="muted">${esc(o.email)}</div>` : ''}
       <div>${SHIP[o.ship_method]}${o.ship_detail ? '：' + esc(o.ship_detail) : ''}</div></div>
     <div class="sep" style="display:flex;flex-direction:column;gap:4px"><b>購買商品</b>
       ${o.order_items.map((i) => `<div class="row"><span>${esc(i.name)} ${esc(i.spec)} × ${i.qty}</span><span style="white-space:nowrap">${money(i.price * i.qty)}</span></div>`).join('')}
@@ -162,8 +162,8 @@
     toast('已儲存'); await loadAll(); render();
   }
   function exportCsv() {
-    const rows = [['訂單編號', '通路', '下單時間', '狀態', '姓名', '電話', 'Email', '取貨方式', '門市或地址', '付款方式', '匯款末五碼', '商品', '小計', '運費', '合計', '物流單號', '顧客備註', '內部備註']];
-    filteredOrders().forEach((o) => rows.push([o.order_no, SOURCE[o.source], new Date(o.created_at).toLocaleString('zh-TW'), STATUS[o.status][0], o.customer_name, o.phone, o.email, SHIP[o.ship_method], o.ship_detail, PAY[o.payment_method], o.transfer_last5,
+    const rows = [['訂單編號', '通路', '下單時間', '狀態', '姓名', 'LINE 名稱', '電話', 'Email', '取貨方式', '門市或地址', '付款方式', '匯款末五碼', '商品', '小計', '運費', '合計', '物流單號', '顧客備註', '內部備註']];
+    filteredOrders().forEach((o) => rows.push([o.order_no, SOURCE[o.source], new Date(o.created_at).toLocaleString('zh-TW'), STATUS[o.status][0], o.customer_name, o.line_name || '', o.phone, o.email, SHIP[o.ship_method], o.ship_detail, PAY[o.payment_method], o.transfer_last5,
       o.order_items.map((i) => `${i.name}${i.spec ? '(' + i.spec + ')' : ''}x${i.qty}`).join('、'), o.subtotal, o.shipping_fee, o.total, o.tracking_no, o.note, o.admin_note]));
     const csv = '\ufeff' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');
@@ -353,6 +353,9 @@
         <p class="muted" style="font-size:13px;margin:0 0 6px">填了綠界特店編號，結帳選 7-11 時就會改成用官方地圖選門市、自動帶出店名與地址；留空則讓顧客自己輸入門市。</p>
         ${sw('ecpay_stage', '測試模式', '開著時使用綠界測試環境（地圖上是測試門市）；正式上線請關掉')}
         <div class="grid2" style="margin-top:10px">${inp('ecpay_merchant_id', '綠界特店編號（MerchantID）')}<label class="f">物流類型<select class="in" name="ecpay_subtype">${[['UNIMARTC2C', '7-11 店到店（C2C）'], ['UNIMART', '7-11 大宗寄倉（B2C）']].map(([v, t]) => `<option value="${v}"${s.ecpay_subtype === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></section>
+      <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">LINE 圖文選單連結官網（LIFF）</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 6px">填了 LIFF ID 後，客人從 LINE 圖文選單點進官網下單，訂單會記下他的 LINE 名稱。圖文選單的連結請設成 https://liff.line.me/你的LIFF ID</p>
+        <div class="grid2">${inp('liff_id', 'LIFF ID（例：2001234567-AbCdEfGh）')}</div></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">聯絡資訊（顯示在網站下方）</h2>
         <div class="grid2">${inp('line_id', 'LINE 官方帳號 ID（例：@fuyundao）')}${inp('line_url', 'LINE 加好友連結（選填）')}${inp('phone', '電話')}${inp('email', 'Email')}</div></section>
       <div class="err" id="sErr" hidden></div>
@@ -388,6 +391,7 @@
     const d = {};
     [...f.elements].forEach((i) => { if (i.name) d[i.name] = i.type === 'number' ? parseInt(i.value, 10) || 0 : i.value.trim(); });
     f.querySelectorAll('[data-sw]').forEach((b) => { d[b.dataset.sw] = b.classList.contains('on'); });
+    Object.keys(d).forEach((k) => { if (!(k in st.settings)) delete d[k]; });  // 資料庫還沒有的欄位先不送（例如還沒跑新的 SQL）
     d.updated_at = new Date().toISOString();
     const { error } = await sb.from('settings').update(d).eq('id', 1);
     if (error) { const e = document.getElementById('sErr'); e.textContent = errMsg(error); e.hidden = false; return; }

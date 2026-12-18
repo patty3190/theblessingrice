@@ -83,6 +83,9 @@ create table if not exists public.orders (
   shipped_at timestamptz,
   updated_at timestamptz not null default now()
 );
+alter table public.settings add column if not exists liff_id text not null default '';
+alter table public.orders add column if not exists line_user_id text not null default '';
+alter table public.orders add column if not exists line_name text not null default '';
 alter table public.orders drop constraint if exists orders_payment_method_check;
 alter table public.orders add constraint orders_payment_method_check check (payment_method in ('transfer','cash','cod'));
 create index if not exists orders_created_idx on public.orders (created_at desc);
@@ -151,7 +154,10 @@ declare
   v_name text := trim(coalesce(customer->>'name',''));
   v_phone text := regexp_replace(coalesce(customer->>'phone',''), '[^0-9+]', '', 'g');
   v_detail text := trim(coalesce(customer->>'ship_detail',''));
+  v_line_id text := coalesce(customer->>'line_user_id','');
+  v_line_name text := left(trim(coalesce(customer->>'line_name','')), 60);
 begin
+  if v_line_id !~ '^U[0-9a-f]{32}$' then v_line_id := ''; v_line_name := ''; end if;
   select * into s from public.settings where id = 1;
   if v_name = '' or length(v_name) > 40 then raise exception '請填寫收件人姓名'; end if;
   if length(v_phone) < 8 or length(v_phone) > 15 then raise exception '請填寫正確的手機號碼'; end if;
@@ -175,10 +181,10 @@ begin
     v_no := 'FY' || to_char(now() at time zone 'Asia/Taipei', 'YYMMDD') || lpad((floor(random() * 10000))::int::text, 4, '0');
   end loop;
 
-  insert into public.orders (order_no, customer_name, phone, email, ship_method, ship_detail, payment_method, note)
+  insert into public.orders (order_no, customer_name, phone, email, ship_method, ship_detail, payment_method, note, line_user_id, line_name)
   values (v_no, v_name, v_phone, left(coalesce(customer->>'email',''), 120), v_ship,
           case when v_ship = 'pickup' then s.pickup_address else v_detail end,
-          v_pay, left(coalesce(customer->>'note',''), 500))
+          v_pay, left(coalesce(customer->>'note',''), 500), v_line_id, v_line_name)
   returning id into v_id;
 
   for it in select * from jsonb_array_elements(items) loop

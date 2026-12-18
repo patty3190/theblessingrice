@@ -201,3 +201,4 @@ button{cursor:pointer}
 #cvsBox .btn{min-height:44px}
 .cvs-re{background:#FFFDF8;color:var(--ink);border:1.5px solid var(--ink)}
 [hidden]{display:none!important}
+.line-chip{background:#E7F8EE;color:#0B5A2E;border-radius:10px;padding:10px 14px;font-size:14px}
