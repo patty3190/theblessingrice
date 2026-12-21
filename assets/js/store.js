@@ -313,7 +313,7 @@
   let lineUser = null;
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   async function initLine() {
-    const id = String(settings.liff_id || '').trim(); if (!id) return;
+    const id = String(settings.liff_id || (window.FY_CONFIG && FY_CONFIG.LIFF_ID) || '').trim(); if (!id) return;
     const fromLine = /Line\//i.test(navigator.userAgent) || /liff/.test(location.search + location.hash) || sessionStorage.getItem('fy_liff') === '1';
     if (!fromLine) return;
     try {
