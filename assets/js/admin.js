@@ -67,9 +67,9 @@
   async function refresh() { try { await loadAll(); render(); toast('已更新'); } catch (e) { /* toast shown */ } }
 
   // ---------- 外框 ----------
-  const NAV = [['orders', '訂單管理'], ['products', '商品與庫存'], ['customers', '顧客名單'], ['reports', '銷售報表'], ['settings', '運送與金流設定']];
+  const NAV = [['orders', '訂單管理'], ['products', '商品與庫存'], ['gifts', '禮盒專區'], ['customers', '顧客名單'], ['reports', '銷售報表'], ['settings', '運送與金流設定']];
   function render() {
-    const pages = { orders: pageOrders, products: pageProducts, customers: pageCustomers, reports: pageReports, settings: pageSettings };
+    const pages = { orders: pageOrders, products: pageProducts, gifts: pageGifts, customers: pageCustomers, reports: pageReports, settings: pageSettings };
     root.innerHTML = `<div class="app"><aside>
       <div class="brand"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt="">
       <div style="line-height:1.2"><div class="serif" style="font-weight:900;font-size:18px;letter-spacing:.1em;color:#F6F0E4">福運稻</div><div style="font-size:12px;color:#B8AF9C">商家後台</div></div></div>
@@ -221,7 +221,7 @@
 
   // ---------- 商品 ----------
   function pageProducts() {
-    const P = st.products;
+    const P = st.products.filter((p) => p.category !== GIFT);
     return `<div class="head"><div><h1 class="serif">商品與庫存</h1><p class="sub">改完一列按「儲存」。關掉「上架」的商品，前台就看不到。</p></div><button class="btn dark" data-act="newProduct">＋ 新增商品</button></div>
     <div class="stats"><div class="card stat"><div class="l">上架中</div><div class="v">${P.filter((p) => p.active).length}</div></div>
       <div class="card stat"><div class="l">庫存偏低（少於 10）</div><div class="v" style="color:#9A4F0B">${P.filter((p) => p.active && p.stock > 0 && p.stock < 10).length}</div></div>
@@ -258,6 +258,76 @@
     const { error } = await sb.from('products').insert({ name: '新商品', spec: '', category: '米', price: 0, stock: 0, active: false, sort: 999 });
     if (error) return toast(errMsg(error));
     toast('已新增一列（預設未上架），填好後按儲存'); await loadAll(); render();
+  }
+
+  // ---------- 禮盒專區 ----------
+  const GIFT = '禮盒';
+  function pageGifts() {
+    const s = st.settings, G = st.products.filter((p) => p.category === GIFT);
+    const ready = 'giftbox_on' in s;
+    const field = (p, k, label, type = 'text', extra = '') => `<label class="f">${label}<input class="in" data-k="${k}" type="${type}" value="${esc(p[k])}" ${extra}></label>`;
+    return `<div class="head"><div><h1 class="serif">禮盒專區</h1><p class="sub">打開開關，首頁的商品區上方就會出現禮盒區塊（至少要有一個上架的禮盒）。</p></div><button class="btn dark" data-act="newGift">＋ 新增禮盒</button></div>
+    ${ready ? '' : '<div class="err">請先在 Supabase 執行 supabase/update-giftbox.sql，才能使用禮盒專區。</div>'}
+    <section class="card" style="padding:4px 20px 18px" id="giftCfg">
+      <div class="row sep" style="align-items:center;padding:12px 0"><div><b>在首頁顯示禮盒區塊</b><div class="muted" style="font-size:13px">${s.giftbox_on ? '目前：顯示中' : '目前：關閉'}・上架中的禮盒 ${G.filter((p) => p.active).length} 個</div></div>
+        <button type="button" class="sw${s.giftbox_on ? ' on' : ''}" aria-pressed="${!!s.giftbox_on}" aria-label="在首頁顯示禮盒區塊" data-gsw="1"><span></span></button></div>
+      <div class="grid2" style="margin-top:10px"><label class="f">區塊標題<input class="in" id="gTitle" value="${esc(s.giftbox_title || '新年禮盒')}"></label><label class="f">區塊說明<input class="in" id="gDesc" value="${esc(s.giftbox_desc || '')}"></label></div>
+      <button class="btn dark" data-act="saveGiftCfg" style="margin-top:12px">儲存區塊設定</button></section>
+    ${G.length ? G.map((p) => `<section class="card gift-row" data-row="${p.id}" style="padding:16px 20px;display:grid;grid-template-columns:160px 1fr;gap:18px;align-items:start">
+      <div><div style="aspect-ratio:1;border-radius:10px;background:#F3EEE4;overflow:hidden;display:flex;align-items:center;justify-content:center">${p.image_url ? `<img src="${esc(p.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="muted" style="font-size:13px">還沒有照片</span>'}</div>
+        <label class="btn" style="margin-top:8px;display:flex;justify-content:center;align-items:center;cursor:pointer">上傳照片<input type="file" accept="image/*" data-upload="${p.id}" hidden></label></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="grid2">${field(p, 'name', '禮盒名稱')}${field(p, 'spec', '內容／規格（例：白米一斤＋玄米茶 12 入）')}</div>
+        <div class="grid2">${field(p, 'price', '售價', 'number', 'min="0"')}${field(p, 'stock', '庫存', 'number', 'min="0"')}</div>
+        ${field(p, 'description', '介紹（選填）')}
+        <input type="hidden" data-k="image_url" value="${esc(p.image_url)}"><input type="hidden" data-k="sort" value="${p.sort}">
+        <div class="row" style="align-items:center;flex-wrap:wrap;gap:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''}> 上架</label>
+          <span style="display:flex;gap:8px"><button class="btn" data-delgift="${p.id}">刪除</button><button class="btn dark" data-saveprod="${p.id}">儲存</button></span></div>
+      </div></section>`).join('') : '<section class="card" style="padding:28px;text-align:center" ><p class="muted" style="margin:0">還沒有禮盒，按右上角「＋ 新增禮盒」開始。</p></section>'}
+    <p class="muted" style="margin:0;font-size:13px">照片建議用正方形，上傳時會自動縮小。禮盒下單、庫存、訂單都跟一般商品一樣處理。</p>`;
+  }
+  async function newGift() {
+    const { error } = await sb.from('products').insert({ name: '新年禮盒', spec: '', category: GIFT, price: 0, stock: 0, active: false, sort: 0 });
+    if (error) return toast(errMsg(error));
+    toast('已新增一個禮盒（預設未上架），填好後按儲存'); await loadAll(); render();
+  }
+  async function saveGiftCfg() {
+    const on = document.querySelector('[data-gsw]').classList.contains('on');
+    const d = { giftbox_on: on, giftbox_title: document.getElementById('gTitle').value.trim() || '新年禮盒', giftbox_desc: document.getElementById('gDesc').value.trim(), updated_at: new Date().toISOString() };
+    const { error } = await sb.from('settings').update(d).eq('id', 1);
+    if (error) return toast(errMsg(error));
+    toast(on ? '已儲存：首頁會顯示禮盒區塊' : '已儲存：首頁不顯示禮盒區塊'); await loadAll(); render();
+  }
+  async function deleteGift(id) {
+    const p = st.products.find((x) => String(x.id) === String(id)); if (!p) return;
+    if (!confirm(`確定要刪除「${p.name}」？已經成立的訂單不受影響。`)) return;
+    const { error } = await sb.from('products').delete().eq('id', id);
+    if (error) return toast(errMsg(error));
+    toast('已刪除'); await loadAll(); render();
+  }
+  // 上傳前先縮成最長 1200px 的 JPEG，省流量也讓網頁載入快
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      const img = new Image(); img.onload = () => {
+        const k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => (b ? ok(b) : no(new Error('圖片處理失敗'))), 'image/jpeg', 0.85); URL.revokeObjectURL(img.src);
+      }; img.onerror = () => no(new Error('讀不到這張圖片')); img.src = URL.createObjectURL(file);
+    });
+  }
+  async function uploadImage(id, file) {
+    if (!file) return;
+    try {
+      toast('照片上傳中…');
+      const blob = await shrink(file), path = `products/${id}-${Date.now()}.jpg`;
+      const up = await sb.storage.from('product-images').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) throw up.error;
+      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from('products').update({ image_url: url }).eq('id', id);
+      if (error) throw error;
+      toast('照片已更新'); await loadAll(); render();
+    } catch (e) { toast('上傳失敗：' + errMsg(e)); }
   }
 
   // ---------- 顧客 ----------
@@ -445,12 +515,15 @@
     else if (d.goorder) { st.page = 'orders'; st.tab = 'all'; st.q = ''; st.src = 'all'; st.sel = d.goorder; render(); }
     else if (d.range) { st.range = d.range; render(); }
     else if (d.saveprod) saveProduct(d.saveprod);
+    else if (d.delgift) deleteGift(d.delgift);
+    else if (d.gsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, pwd: pwdModal, refresh, saveHook, testHook, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });
+  document.addEventListener('change', (e) => { const i = e.target.closest('[data-upload]'); if (i) uploadImage(i.dataset.upload, i.files[0]); });
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
   boot().catch((e) => loginView(errMsg(e)));

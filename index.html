@@ -25,6 +25,7 @@
 </a>
 <nav class="site-nav" aria-label="主選單">
 <a class="nav-link" href="#story">品牌故事</a>
+<a class="nav-link js-gift-nav" href="#gift" hidden>禮盒</a>
 <a class="nav-link" href="#products">商品系列</a>
 <a class="nav-link" href="#award">得獎肯定</a>
 <a class="nav-link" href="#quality">品質與信任</a>
@@ -37,6 +38,7 @@
 </div>
 <nav class="mobile-menu" id="mobileMenu" aria-label="手機選單" hidden>
 <a href="#story">品牌故事</a>
+<a class="js-gift-nav" href="#gift" hidden>新年禮盒</a>
 <a href="#products">商品系列</a>
 <a href="#award">得獎肯定</a>
 <a href="#quality">品質與信任</a>
@@ -95,6 +97,16 @@
 <div><img src="assets/img/factory.jpg" alt="阿銘在加工場翻動稻穀" loading="lazy" style="object-position:center 30%"><div class="num serif">02</div><h3 class="serif">自己加工</h3><p>擁有自己的小型農產加工場，具備烘乾、碾米、膨發及焙炒等加工能力。</p></div>
 <div><img src="assets/img/ming-thumbsup.jpg" alt="阿銘在金黃稻田前比讚" loading="lazy"><div class="num serif">03</div><h3 class="serif">自己研發</h3><p>從白米、糙米，到玄米茶、甘酒、咖啡、糙米餅及清酒，讓一粒米有更多不同的應用。清酒由福運稻進行產品開發，委託專業酒廠代工釀造。</p></div>
 </div>
+</div>
+</section>
+
+<!-- 禮盒專區（後台開關打開、且有上架的禮盒時才顯示） -->
+<section class="section gift" id="gift" hidden>
+<div class="wrap">
+<p class="eyebrow">GIFT BOX · 禮盒專區</p>
+<h2 class="h2 serif" id="giftTitle" style="margin:0 0 10px">新年禮盒</h2>
+<p class="gift-desc" id="giftDesc"></p>
+<div class="grid" id="giftGrid"></div>
 </div>
 </section>
 

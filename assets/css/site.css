@@ -202,3 +202,10 @@ button{cursor:pointer}
 .cvs-re{background:#FFFDF8;color:var(--ink);border:1.5px solid var(--ink)}
 [hidden]{display:none!important}
 .line-chip{background:#E7F8EE;color:#0B5A2E;border-radius:10px;padding:10px 14px;font-size:14px}
+
+/* 禮盒專區 */
+.gift{background:linear-gradient(180deg,#8E1B1B 0%,#6E1414 100%);color:#FBEFD9}
+.gift .eyebrow{color:#F2C27A}
+.gift .h2{color:#FFF6E6}
+.gift-desc{margin:0 0 28px;color:#F3DDBE;max-width:640px}
+.gift .prod{background:#FFFDF8;color:var(--ink)}

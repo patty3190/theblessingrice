@@ -62,9 +62,23 @@
       </article>`;
   }
 
+  // ---- 禮盒專區：分類為「禮盒」的商品，後台開關打開才顯示在商品區上方 ----
+  const GIFT = '禮盒';
+  function renderGift() {
+    const sec = $('gift'); if (!sec) return;
+    const gifts = products.filter((p) => p.category === GIFT);
+    const on = !!settings.giftbox_on && gifts.length > 0;
+    sec.hidden = !on;
+    document.querySelectorAll('.js-gift-nav').forEach((a) => { a.hidden = !on; });
+    if (!on) return;
+    $('giftTitle').textContent = settings.giftbox_title || '新年禮盒';
+    $('giftDesc').textContent = settings.giftbox_desc || '';
+    $('giftGrid').innerHTML = gifts.map(card).join('');
+  }
   function renderGrid() {
+    renderGift();
     const known = SERIES.map((x) => x.cat);
-    const extra = [...new Set(products.map((p) => p.category).filter((c) => !known.includes(c)))].map((c) => ({ code: '', cat: c, title: c, en: '', lead: '', desc: '' }));
+    const extra = [...new Set(products.map((p) => p.category).filter((c) => !known.includes(c) && c !== GIFT))].map((c) => ({ code: '', cat: c, title: c, en: '', lead: '', desc: '' }));
     const list = [...SERIES, ...extra].filter((x) => cat === '全部' || x.cat === cat);
     $('series').innerHTML = list.map((x) => {
       const items = products.filter((p) => p.category === x.cat);
