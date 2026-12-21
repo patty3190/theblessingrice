@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """把所有 SQL 合成一份 supabase/setup-all.sql，給「全新的 Supabase 專案」一次跑完。
 通知網址會用 assets/js/config.js 裡的 SUPABASE_URL。換專案後改好 config.js 再跑一次：
-    python3 tools/build-setup-all.py
+    python3 tools/build-setup-all.py            （用 config.js 的網址）
+    python3 tools/build-setup-all.py https://xxx.supabase.co   （指定網址）
 """
-import pathlib, re
+import pathlib, re, sys
 R = pathlib.Path(__file__).resolve().parent.parent
-url = re.search(r"SUPABASE_URL:\s*'([^']+)'", (R / 'assets/js/config.js').read_text(encoding='utf-8')).group(1).rstrip('/')
+url = sys.argv[1].rstrip('/') if len(sys.argv) > 1 else re.search(r"SUPABASE_URL:\s*'([^']+)'", (R / 'assets/js/config.js').read_text(encoding='utf-8')).group(1).rstrip('/')
 OLD = 'https://chkmmzblqwqjfsmzrarq.supabase.co'
 parts = ['schema.sql', 'update-giftbox.sql', 'update-news.sql', 'notify-email.sql', 'update-google-login.sql']
 out = [f"""-- 福運稻網站：全新 Supabase 專案一次設定（自動產生，請勿手改；改原始檔後跑 tools/build-setup-all.py）

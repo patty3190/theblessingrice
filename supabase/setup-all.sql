@@ -1,6 +1,6 @@
 -- 福運稻網站：全新 Supabase 專案一次設定（自動產生，請勿手改；改原始檔後跑 tools/build-setup-all.py）
 -- 用法：Supabase → SQL Editor → New query，貼上整份，按 Run。可以重複執行，不會刪資料。
--- 包含：資料表與下單規則、禮盒專區＋照片空間、最新消息跑馬燈、新訂單 Email 通知（https://chkmmzblqwqjfsmzrarq.supabase.co）、後台 Google 登入名單。
+-- 包含：資料表與下單規則、禮盒專區＋照片空間、最新消息跑馬燈、新訂單 Email 通知（https://htveggekcjyavebvsqov.supabase.co）、後台 Google 登入名單。
 
 -- ======================================================
 -- 來源：supabase/schema.sql
@@ -348,7 +348,7 @@ create table if not exists public.notify_config (
   updated_at timestamptz not null default now()
 );
 insert into public.notify_config (id) values (1) on conflict (id) do nothing;
-update public.notify_config set email_hook_url = 'https://chkmmzblqwqjfsmzrarq.supabase.co/functions/v1/notify-order', updated_at = now()
+update public.notify_config set email_hook_url = 'https://htveggekcjyavebvsqov.supabase.co/functions/v1/notify-order', updated_at = now()
   where id = 1 and email_hook_url = '';
 alter table public.notify_config enable row level security;
 drop policy if exists "notify admin read" on public.notify_config;
