@@ -67,9 +67,9 @@
   async function refresh() { try { await loadAll(); render(); toast('已更新'); } catch (e) { /* toast shown */ } }
 
   // ---------- 外框 ----------
-  const NAV = [['orders', '訂單管理'], ['products', '商品與庫存'], ['gifts', '禮盒專區'], ['customers', '顧客名單'], ['reports', '銷售報表'], ['settings', '運送與金流設定']];
+  const NAV = [['orders', '訂單管理'], ['products', '商品與庫存'], ['gifts', '禮盒專區'], ['news', '最新消息'], ['customers', '顧客名單'], ['reports', '銷售報表'], ['settings', '運送與金流設定']];
   function render() {
-    const pages = { orders: pageOrders, products: pageProducts, gifts: pageGifts, customers: pageCustomers, reports: pageReports, settings: pageSettings };
+    const pages = { orders: pageOrders, products: pageProducts, gifts: pageGifts, news: pageNews, customers: pageCustomers, reports: pageReports, settings: pageSettings };
     root.innerHTML = `<div class="app"><aside>
       <div class="brand"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt="">
       <div style="line-height:1.2"><div class="serif" style="font-weight:900;font-size:18px;letter-spacing:.1em;color:#F6F0E4">福運稻</div><div style="font-size:12px;color:#B8AF9C">商家後台</div></div></div>
@@ -285,6 +285,27 @@
           <span style="display:flex;gap:8px"><button class="btn" data-delgift="${p.id}">刪除</button><button class="btn dark" data-saveprod="${p.id}">儲存</button></span></div>
       </div></section>`).join('') : '<section class="card" style="padding:28px;text-align:center" ><p class="muted" style="margin:0">還沒有禮盒，按右上角「＋ 新增禮盒」開始。</p></section>'}
     <p class="muted" style="margin:0;font-size:13px">照片建議用正方形，上傳時會自動縮小。禮盒下單、庫存、訂單都跟一般商品一樣處理。</p>`;
+  }
+  // ---------- 最新消息（首頁跑馬燈） ----------
+  function pageNews() {
+    const s = st.settings, ready = 'news_on' in s;
+    const n = String(s.news_items || '').split('\n').filter((x) => x.trim()).length;
+    return `<div class="head"><div><h1 class="serif">最新消息</h1><p class="sub">打開開關，首頁最上方會出現紅底白字的跑馬燈，消息會一則接一則捲動。</p></div></div>
+    ${ready ? '' : '<div class="err">請先在 Supabase 執行 supabase/update-news.sql，才能使用最新消息。</div>'}
+    <section class="card" style="padding:4px 20px 18px">
+      <div class="row sep" style="align-items:center;padding:12px 0"><div><b>在首頁顯示跑馬燈</b><div class="muted" style="font-size:13px">${s.news_on ? '目前：顯示中' : '目前：關閉'}・共 ${n} 則消息</div></div>
+        <button type="button" class="sw${s.news_on ? ' on' : ''}" aria-pressed="${!!s.news_on}" aria-label="在首頁顯示跑馬燈" data-nsw="1"><span></span></button></div>
+      <label class="f" style="margin-top:12px">消息內容（一行一則，按 Enter 換下一則）
+        <textarea class="in" id="newsItems" rows="8" style="resize:vertical;line-height:1.7" placeholder="🧧 2027 新年禮盒開始預購&#10;超商滿 600、宅配滿 1,500 免運">${esc(s.news_items || '')}</textarea></label>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">小技巧：可以加表情符號，例如 🧧 🎁 🌾。想暫時拿掉某一則，直接刪掉那一行再儲存就好。</p>
+      <button class="btn dark" data-act="saveNews" style="margin-top:12px">儲存</button></section>`;
+  }
+  async function saveNews() {
+    const on = document.querySelector('[data-nsw]').classList.contains('on');
+    const items = document.getElementById('newsItems').value.split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
+    const { error } = await sb.from('settings').update({ news_on: on, news_items: items, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (error) return toast(errMsg(error));
+    toast(on ? (items ? '已儲存：首頁會顯示跑馬燈' : '已儲存，但還沒有消息，所以首頁不會顯示') : '已儲存：首頁不顯示跑馬燈'); await loadAll(); render();
   }
   async function newGift() {
     const { error } = await sb.from('products').insert({ name: '新年禮盒', spec: '', category: GIFT, price: 0, stock: 0, active: false, sort: 0 });
@@ -516,10 +537,10 @@
     else if (d.range) { st.range = d.range; render(); }
     else if (d.saveprod) saveProduct(d.saveprod);
     else if (d.delgift) deleteGift(d.delgift);
-    else if (d.gsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
+    else if (d.gsw || d.nsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });

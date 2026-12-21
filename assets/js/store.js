@@ -75,7 +75,25 @@
     $('giftDesc').textContent = settings.giftbox_desc || '';
     $('giftGrid').innerHTML = gifts.map(card).join('');
   }
+  // ---- 跑馬燈最新消息：後台每行一則，開關打開才顯示 ----
+  function renderNews() {
+    const bar = $('newsBar'); if (!bar) return;
+    const items = String(settings.news_items || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    const on = !!settings.news_on && items.length > 0;
+    bar.hidden = !on;
+    if (!on) return;
+    const one = items.map((x) => `<span>${esc(x)}</span><i aria-hidden="true">✦</i>`).join('');
+    const move = $('newsMove');
+    move.innerHTML = `<span>${one}</span>`;
+    // 消息太少時先重複到比畫面寬，再整組放兩次，捲到一半時無縫接回開頭；重複的部分螢幕報讀略過
+    const w = move.firstElementChild.offsetWidth || 1, need = move.parentElement.offsetWidth || 1;
+    const reps = Math.min(20, Math.max(1, Math.ceil(need / w)));
+    const group = one + `<span aria-hidden="true" style="display:contents">${one}</span>`.repeat(reps - 1);
+    move.innerHTML = `<span>${group}</span><span aria-hidden="true">${group}</span>`;
+    move.style.setProperty('--dur', Math.max(15, Math.round((w * reps) / 60)) + 's');  // 約每秒 60px
+  }
   function renderGrid() {
+    renderNews();
     renderGift();
     const known = SERIES.map((x) => x.cat);
     const extra = [...new Set(products.map((p) => p.category).filter((c) => !known.includes(c) && c !== GIFT))].map((c) => ({ code: '', cat: c, title: c, en: '', lead: '', desc: '' }));
