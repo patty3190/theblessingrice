@@ -8,7 +8,7 @@ import pathlib, re, sys
 R = pathlib.Path(__file__).resolve().parent.parent
 url = sys.argv[1].rstrip('/') if len(sys.argv) > 1 else re.search(r"SUPABASE_URL:\s*'([^']+)'", (R / 'assets/js/config.js').read_text(encoding='utf-8')).group(1).rstrip('/')
 OLD = 'https://chkmmzblqwqjfsmzrarq.supabase.co'
-parts = ['schema.sql', 'update-giftbox.sql', 'update-news.sql', 'notify-email.sql', 'update-google-login.sql']
+parts = ['schema.sql', 'update-giftbox.sql', 'update-news.sql', 'notify-email.sql', 'update-google-login.sql', 'grants.sql']
 out = [f"""-- 福運稻網站：全新 Supabase 專案一次設定（自動產生，請勿手改；改原始檔後跑 tools/build-setup-all.py）
 -- 用法：Supabase → SQL Editor → New query，貼上整份，按 Run。可以重複執行，不會刪資料。
 -- 包含：資料表與下單規則、禮盒專區＋照片空間、最新消息跑馬燈、新訂單 Email 通知（{url}）、後台 Google 登入名單。
