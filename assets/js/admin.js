@@ -14,38 +14,54 @@
   const counted = (o) => o.status !== 'cancelled';
 
   // ---------- 登入 ----------
-  function loginView(msg) {
+  const G_ICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  // Google 登入失敗時，Supabase 會把原因放在網址 # 後面帶回來
+  function oauthError() {
+    const h = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+    const d = h.get('error_description'); if (!d) return '';
+    history.replaceState(null, '', location.pathname);
+    return /database error saving new user|沒有後台權限|signups not allowed/i.test(d) ? '這個 Google 帳號沒有後台權限。請用已加入名單的 Gmail 登入，或請管理員在後台「運送與金流設定 → 後台管理員」把你加進去。' : 'Google 登入失敗：' + d;
+  }
+  function loginView(msg, showPwd) {
     root.innerHTML = `<div class="card login">
       <div style="display:flex;align-items:center;gap:10px"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt=""><h1 class="serif" style="font-size:24px">福運稻 商家後台</h1></div>
       ${!FY.ready ? '<div class="err">還沒連上資料庫：請先在 assets/js/config.js 填入 Supabase 的網址和 anon key。</div>' : ''}
       ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
-      <form id="lf" style="display:flex;flex-direction:column;gap:12px">
+      <button class="btn g-btn" id="gLogin" type="button" ${FY.ready ? '' : 'disabled'}>${G_ICON}<span>用 Google 帳號登入</span></button>
+      <p class="muted" style="font-size:13px;margin:-4px 0 0">只有加入管理員名單的 Gmail 可以登入。</p>
+      <details ${showPwd ? 'open' : ''} style="font-size:14px"><summary style="cursor:pointer;color:var(--muted,#6B6355)">改用 Email 和密碼登入</summary>
+      <form id="lf" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
         <label class="f">Email<input class="in" name="email" type="email" autocomplete="username" required></label>
         <label class="f">密碼<input class="in" name="password" type="password" autocomplete="current-password" required></label>
         <button class="btn dark" type="submit" ${FY.ready ? '' : 'disabled'}>登入</button>
-      </form>
+      </form></details>
       <a href="../index.html" style="font-size:14px">← 回到前台網站</a></div>`;
+    document.getElementById('gLogin').onclick = async () => {
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+      if (error) loginView(/provider is not enabled/i.test(error.message) ? '還沒開啟 Google 登入：請到 Supabase → Authentication → Providers 打開 Google。' : errMsg(error));
+    };
     const f = document.getElementById('lf');
     f.onsubmit = async (e) => {
       e.preventDefault();
       const { error } = await sb.auth.signInWithPassword({ email: f.elements.email.value.trim(), password: f.elements.password.value });
-      if (error) return loginView(error.message === 'Invalid login credentials' ? 'Email 或密碼錯誤' : errMsg(error));
+      if (error) return loginView(error.message === 'Invalid login credentials' ? 'Email 或密碼錯誤' : errMsg(error), true);
       boot();
     };
   }
 
   async function boot() {
     if (!FY.ready) return loginView();
+    const bad = oauthError();
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return loginView();
+    if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname);
+    if (!session) return loginView(bad);
     st.user = session.user;
     const { data: ok, error } = await sb.rpc('is_admin');
     if (error) return loginView(errMsg(error));
     if (!ok) {
-      root.innerHTML = `<div class="card login"><h1 class="serif" style="font-size:22px">這個帳號還不是管理員</h1>
-        <p>請到 Supabase 的 SQL Editor 執行下面這行，把這個帳號設為管理員：</p>
-        <pre style="white-space:pre-wrap;background:#F3EEE4;padding:12px;border-radius:8px;font-size:13px">insert into public.admins (user_id) values ('${esc(st.user.id)}');</pre>
-        <button class="btn" id="lo">登出</button></div>`;
+      root.innerHTML = `<div class="card login"><h1 class="serif" style="font-size:22px">這個帳號沒有後台權限</h1>
+        <p>目前登入的是 <b>${esc(st.user.email || '')}</b>。請改用已加入管理員名單的帳號，或請管理員在後台「運送與金流設定 → 後台管理員」把這個 Email 加進去。</p>
+        <button class="btn" id="lo">登出，換帳號</button></div>`;
       document.getElementById('lo').onclick = logout;
       return;
     }
@@ -74,7 +90,7 @@
       <div class="brand"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt="">
       <div style="line-height:1.2"><div class="serif" style="font-weight:900;font-size:18px;letter-spacing:.1em;color:#F6F0E4">福運稻</div><div style="font-size:12px;color:#B8AF9C">商家後台</div></div></div>
       <nav aria-label="後台選單" style="display:contents">${NAV.map(([k, l]) => `<button class="navbtn${st.page === k ? ' on' : ''}" ${st.page === k ? 'aria-current="page"' : ''} data-page="${k}">${l}</button>`).join('')}</nav>
-      <div class="side-foot"><span>${esc(st.user.email)}</span><button data-act="pwd">修改密碼</button><button data-act="logout">登出</button><a href="../index.html" target="_blank" style="color:#F2C27A">查看前台 ↗</a></div>
+      <div class="side-foot"><span>${esc(st.user.email)}</span>${(st.user.app_metadata || {}).provider === 'email' ? '<button data-act="pwd">修改密碼</button>' : ''}<button data-act="logout">登出</button><a href="../index.html" target="_blank" style="color:#F2C27A">查看前台 ↗</a></div>
     </aside><main id="main">${pages[st.page]()}</main></div>`;
     bindPage();
   }
@@ -440,6 +456,11 @@
         <label class="f">通知網址<input class="in" id="hookUrl" placeholder="https://chkmmzblqwqjfsmzrarq.supabase.co/functions/v1/notify-order" autocomplete="off"></label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn dark" data-act="saveHook">儲存通知網址</button><button type="button" class="btn" data-act="testHook">寄一封測試信</button></div>
         <p class="muted" id="hookMsg" style="font-size:13px;margin:8px 0 0"></p></section>
+      <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">後台管理員（Google 登入）</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 6px">名單內的 Gmail 可以用「Google 帳號登入」進後台；不在名單上的人無法登入。移除後該帳號立刻失去權限。</p>
+        <div id="admList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="in" id="admEmail" type="email" placeholder="例：someone@gmail.com" style="flex:1 1 220px;width:auto" autocomplete="off"><button type="button" class="btn dark" data-act="addAdmin">加入名單</button></div>
+        <p class="muted" id="admMsg" style="font-size:13px;margin:8px 0 0"></p></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">綠界 7-11 選門市</h2>
         <p class="muted" style="font-size:13px;margin:0 0 6px">填了綠界特店編號，結帳選 7-11 時就會改成用官方地圖選門市、自動帶出店名與地址；留空則讓顧客自己輸入門市。</p>
         ${sw('ecpay_stage', '測試模式', '開著時使用綠界測試環境（地圖上是測試門市）；正式上線請關掉')}
@@ -518,11 +539,37 @@
   }
 
   // ---------- 事件 ----------
+  // ---- 後台管理員名單（admin_emails）----
+  async function loadAdmins() {
+    const box = document.getElementById('admList'), msg = document.getElementById('admMsg'); if (!box) return;
+    const { data, error } = await sb.from('admin_emails').select('email').order('created_at');
+    if (error) { box.innerHTML = ''; msg.textContent = '還沒建立管理員名單：請先在 Supabase 執行 supabase/update-google-login.sql'; return; }
+    const me = (st.user.email || '').toLowerCase();
+    box.innerHTML = data.map((r) => `<div class="row" style="align-items:center;padding:8px 12px;background:#F7F3EA;border-radius:8px"><span>${esc(r.email)}${r.email === me ? ' <span class="chip" style="background:#E7F8EE;color:#0B5A2E">你</span>' : ''}</span>
+      <button type="button" class="btn" data-deladm="${esc(r.email)}" ${data.length < 2 ? 'disabled title="至少要保留一個管理員"' : ''}>移除</button></div>`).join('');
+    msg.textContent = `共 ${data.length} 個管理員`;
+  }
+  async function addAdmin() {
+    const el = document.getElementById('admEmail'), msg = document.getElementById('admMsg');
+    const e = el.value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { msg.textContent = '請輸入正確的 Email'; return; }
+    const { error } = await sb.from('admin_emails').insert({ email: e });
+    if (error) { msg.textContent = /duplicate/i.test(error.message) ? '這個 Email 已經在名單上了' : errMsg(error); return; }
+    el.value = ''; toast('已加入，對方現在可以用 Google 登入後台'); loadAdmins();
+  }
+  async function delAdmin(e) {
+    const me = (st.user.email || '').toLowerCase();
+    if (!confirm(e === me ? `要把你自己（${e}）移出名單嗎？移除後你會馬上無法使用後台。` : `確定要移除 ${e}？對方將無法再進入後台。`)) return;
+    const { error } = await sb.from('admin_emails').delete().eq('email', e);
+    if (error) return toast(errMsg(error));
+    toast('已移除'); if (e === me) return logout(); loadAdmins();
+  }
   function bindPage() {
     const q = document.getElementById('q');
     if (q) q.oninput = () => { st.q = q.value; const pos = q.selectionStart; render(); const nq = document.getElementById('q'); nq.focus(); nq.setSelectionRange(pos, pos); };
     const src = document.getElementById('src'); if (src) src.onchange = () => { st.src = src.value; render(); };
-    const sf = document.getElementById('sf'); if (sf) { sf.onsubmit = (e) => { e.preventDefault(); saveSettings(sf); }; loadHook(); }
+    const sf = document.getElementById('sf'); if (sf) { sf.onsubmit = (e) => { e.preventDefault(); saveSettings(sf); }; loadHook(); loadAdmins();
+      const ae = document.getElementById('admEmail'); if (ae) ae.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addAdmin(); } }; }
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -537,10 +584,11 @@
     else if (d.range) { st.range = d.range; render(); }
     else if (d.saveprod) saveProduct(d.saveprod);
     else if (d.delgift) deleteGift(d.delgift);
+    else if (d.deladm) delAdmin(d.deladm);
     else if (d.gsw || d.nsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, addAdmin, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });
