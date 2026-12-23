@@ -313,3 +313,15 @@ button{cursor:pointer}
 .award-cards div:nth-child(3)::before{animation-delay:1.3s}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
 @media (prefers-reduced-motion:reduce){.award-cards span,.award-cards div::after,.award-cards div::before{animation:none}.award-cards div::before{opacity:.8}}
+
+/* 品質四卡：金色圓章圖示、浮水印編號、頂端金線、滑過浮起 */
+.q-grid{counter-reset:q}
+.q-card{position:relative;overflow:hidden;counter-increment:q;background:linear-gradient(180deg,#FFFDF8 0%,#FBF4E6 100%);border:1px solid #E6D3AE;border-radius:14px;padding:28px 24px 26px;gap:18px;box-shadow:0 1px 0 #fff inset,0 10px 26px rgba(120,80,20,.08);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+.q-card::before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,#C9973F,#F2C27A 50%,#C9973F);transform:scaleX(0);transform-origin:left;transition:transform .9s cubic-bezier(.2,.7,.2,1) .2s}
+.q-card.in::before,.q-card:not(.rv)::before{transform:scaleX(1)}
+.q-card::after{content:"0" counter(q);position:absolute;right:14px;bottom:-14px;font-family:'Noto Serif TC',serif;font-weight:900;font-size:78px;line-height:1;color:rgba(201,151,63,.13);pointer-events:none}
+.q-card svg{box-sizing:content-box;width:30px;height:30px;padding:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF6DC 0%,#F6DDA6 55%,#E9C27A 100%);box-shadow:0 0 0 1px #D9B26A,0 0 0 5px #FBF4E6,0 0 0 6px rgba(201,151,63,.35),0 8px 18px rgba(176,122,42,.25);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.q-card p{position:relative;z-index:1;font-family:'Noto Serif TC',serif;font-size:18px;line-height:1.6;letter-spacing:.03em;color:var(--ink)}
+.q-card:hover{transform:translateY(-6px);border-color:#D2A956;box-shadow:0 1px 0 #fff inset,0 18px 38px rgba(120,80,20,.16)}
+.q-card:hover svg{transform:rotate(-8deg) scale(1.06)}
+@media (prefers-reduced-motion:reduce){.q-card,.q-card svg,.q-card::before{transition:none}}
