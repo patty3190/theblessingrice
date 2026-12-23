@@ -1,0 +1,27 @@
+// 往下滑時內容慢慢浮現（滑到才出現，只播一次）
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('rv-on');
+  const SEL = [
+    '.section .eyebrow', '.section .h2', '.section .prose', '.section .lead-dark', '.gift-desc',
+    '.story-photo', '.steps > div', '.award-cards > div', '#award .wrap > div:first-child',
+    '.q-card', '.series-head', '.prod', '.sake-card', '#sake .wrap > *', '.cta .wrap > *', '.filters'
+  ].join(',');
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+  function scan(root) {
+    root.querySelectorAll(SEL).forEach((el) => {
+      if (el.classList.contains('rv') || el.closest('.hero')) return;
+      el.classList.add('rv');
+      // 同一排的卡片依序出現
+      const sibs = [...el.parentElement.children].filter((x) => x.matches(SEL));
+      const i = sibs.indexOf(el);
+      if (sibs.length > 1 && i > 0) el.style.setProperty('--d', Math.min(i, 5) * 0.09 + 's');
+      io.observe(el);
+    });
+  }
+  scan(document);
+  // 商品、禮盒是載入後才畫出來的，畫好再補上
+  new MutationObserver(() => scan(document)).observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
+})();
