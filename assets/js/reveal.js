@@ -23,12 +23,14 @@
     });
   }
   scan(document);
-  // 年數卡：滑鼠經過（手機點一下）時轉一圈（轉完才能再轉）
+  // 年數卡：翻到正面後，每 5 秒自動再轉一圈（不在畫面上或分頁沒開著時不轉）
   const yc = document.querySelector('.years');
   if (yc) {
-    const spin = () => { if (yc.classList.contains('in') && !yc.classList.contains('spin')) yc.classList.add('spin'); };
-    yc.addEventListener('mouseenter', spin);
-    yc.addEventListener('click', spin);  // 手機沒有滑鼠，點一下也會轉
+    let seen = false;
+    new IntersectionObserver((es) => { seen = es[0].isIntersecting; }).observe(yc);
+    setInterval(() => {
+      if (seen && !document.hidden && yc.classList.contains('in') && !yc.classList.contains('spin')) yc.classList.add('spin');
+    }, 5000);
     yc.addEventListener('animationend', (e) => { if (e.animationName === 'yrSpin') yc.classList.remove('spin'); });
   }
   // 商品、禮盒是載入後才畫出來的，畫好再補上
