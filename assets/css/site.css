@@ -227,3 +227,13 @@ button{cursor:pointer}
 @keyframes newsMarq{to{transform:translateX(-50%)}}
 @media (max-width:720px){.news-bar{height:40px}.news-label{padding:0 12px;font-size:13px}.news-label .en{display:none}.news-move{font-size:14px}}
 @media (prefers-reduced-motion:reduce){.news-move{animation:none}.news-label .dot{animation:none}}
+
+/* 品牌年數卡：金色光澤掃過 */
+.years{overflow:hidden;border:1px solid rgba(201,151,63,.35)}
+.years b em{font-style:normal}
+.years b small{font-size:18px}
+.years .shine{background:linear-gradient(100deg,#9A4F0B 0%,#9A4F0B 36%,#E38A2C 44%,#FFC766 50%,#E38A2C 56%,#9A4F0B 64%,#9A4F0B 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:yrShine 3.6s ease-in-out infinite}
+.years::after{content:"";position:absolute;top:-20%;left:-60%;width:35%;height:140%;background:linear-gradient(100deg,transparent,rgba(242,180,90,.35),transparent);transform:skewX(-20deg);animation:yrSweep 3.6s ease-in-out infinite;pointer-events:none}
+@keyframes yrShine{0%,35%{background-position:100% 0}65%,100%{background-position:0 0}}
+@keyframes yrSweep{0%,35%{left:-60%}65%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.years .shine,.years::after{animation:none}.years::after{display:none}.years .shine{color:var(--orange-text);background:none}}

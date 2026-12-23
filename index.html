@@ -74,7 +74,7 @@
 <div class="wrap split">
 <div class="story-photo">
 <img src="assets/img/ming-standing.jpg" alt="阿銘站在剛插秧的稻田田埂上" loading="lazy">
-<div class="years"><b class="serif">5<small style="font-size:18px"> 年</small></b><span>2026 是福運稻的第五年</span></div>
+<div class="years"><b class="serif shine"><em id="yrN">5</em><small> 年</small></b><span id="yrT">2026 是福運稻的第五年</span></div>
 </div>
 <div>
 <p class="eyebrow">OUR STORY · 品牌故事</p>
@@ -239,6 +239,16 @@
   menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
   matchMedia('(min-width:1001px)').addEventListener('change', (m) => { if (m.matches) set(false); });
+})();
+</script>
+<script>
+// 品牌年數：2022 創立，2026 是第五年；每年 1/1（台灣時間）自動 +1
+(function () {
+  var y = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Taipei', year: 'numeric' }).format(new Date()));
+  var n = Math.max(5, y - 2021), d = '零一二三四五六七八九';
+  var zh = n < 10 ? d[n] : (n >= 20 ? d[Math.floor(n / 10)] : '') + '十' + (n % 10 ? d[n % 10] : '');
+  document.getElementById('yrN').textContent = n;
+  document.getElementById('yrT').textContent = y + ' 是福運稻的第' + zh + '年';
 })();
 </script>
 </body>
