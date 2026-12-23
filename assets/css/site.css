@@ -325,3 +325,13 @@ button{cursor:pointer}
 .q-card:hover{transform:translateY(-6px);border-color:#D2A956;box-shadow:0 1px 0 #fff inset,0 18px 38px rgba(120,80,20,.16)}
 .q-card:hover svg{transform:rotate(-8deg) scale(1.06)}
 @media (prefers-reduced-motion:reduce){.q-card,.q-card svg,.q-card::before{transition:none}}
+
+/* 首頁「認識福運稻」：燙金按鈕＋流光＋星光 */
+.btn.btn-gold{position:relative;overflow:hidden;isolation:isolate;color:#3A2410;letter-spacing:.12em;padding:0 32px;border:1px solid #E9C46A;background:linear-gradient(135deg,#B07A2A 0%,#E9C46A 22%,#FFF1BF 40%,#D9A845 58%,#F6D98A 76%,#A8701F 100%);background-size:200% 200%;box-shadow:inset 0 1px 0 rgba(255,250,225,.85),inset 0 -2px 4px rgba(120,70,10,.35),0 6px 18px rgba(201,151,63,.45),0 0 0 3px rgba(255,236,180,.18);text-shadow:0 1px 0 rgba(255,245,210,.7);animation:goldBg 6s ease-in-out infinite}
+.btn.btn-gold::after{content:"";position:absolute;top:-40%;left:-60%;width:40%;height:180%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-22deg);animation:goldSweep 3.2s ease-in-out 1.2s infinite;z-index:-1;pointer-events:none}
+.btn.btn-gold::before{content:"✦";position:absolute;top:5px;right:14px;font-size:10px;color:#FFFDF2;text-shadow:0 0 6px #fff,0 0 10px #FFD27A;opacity:0;animation:twinkle 2.4s ease-in-out .6s infinite;pointer-events:none}
+.btn.btn-gold:hover{filter:none;color:#3A2410;transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,250,225,.9),inset 0 -2px 4px rgba(120,70,10,.35),0 10px 26px rgba(201,151,63,.6),0 0 0 4px rgba(255,236,180,.3)}
+.btn.btn-gold{transition:transform .25s,box-shadow .25s}
+@keyframes goldBg{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes goldSweep{0%,55%{left:-60%}85%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.btn.btn-gold,.btn.btn-gold::after,.btn.btn-gold::before{animation:none}}
