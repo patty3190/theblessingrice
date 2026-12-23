@@ -23,6 +23,14 @@
     });
   }
   scan(document);
+  // 年數卡：滑鼠經過（手機點一下）時轉一圈（轉完才能再轉）
+  const yc = document.querySelector('.years');
+  if (yc) {
+    const spin = () => { if (yc.classList.contains('in') && !yc.classList.contains('spin')) yc.classList.add('spin'); };
+    yc.addEventListener('mouseenter', spin);
+    yc.addEventListener('click', spin);  // 手機沒有滑鼠，點一下也會轉
+    yc.addEventListener('animationend', (e) => { if (e.animationName === 'yrSpin') yc.classList.remove('spin'); });
+  }
   // 商品、禮盒是載入後才畫出來的，畫好再補上
   new MutationObserver(() => scan(document)).observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
 })();

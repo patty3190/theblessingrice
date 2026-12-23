@@ -267,7 +267,17 @@ button{cursor:pointer}
 .years span{color:#E8D3A2;letter-spacing:.06em}
 .years span::before{content:"";display:block;width:36px;height:1px;margin:8px 0 8px;background:linear-gradient(90deg,#C9973F,transparent)}
 .years::after{background:linear-gradient(100deg,transparent,rgba(255,232,170,.28),transparent)}
-/* 入場翻轉 */
-.rv-on .years.rv{opacity:0;transform:perspective(900px) rotateY(-95deg);transform-origin:right center;transition:opacity .4s ease .35s,transform 1.1s cubic-bezier(.2,.8,.25,1.15) .35s}
-.rv-on .years.rv.in{opacity:1;transform:perspective(900px) rotateY(0)}
-@media (prefers-reduced-motion:reduce){.years .shine{color:#E9C46A;background:none;-webkit-background-clip:border-box;background-clip:border-box}}
+/* 入場：在原地以中心軸從背面翻到正面；滑鼠經過再轉一圈（reveal.js 加 .spin） */
+.rv-on .years.rv{opacity:1;transform:perspective(900px) rotateY(180deg);transition:none}
+.rv-on .years.rv > *{opacity:0}
+.rv-on .years.rv::after{opacity:0}
+.rv-on .years.rv.in{transform:none;animation:yrFlip 1s ease-in-out .3s both}
+.rv-on .years.rv.in > *{animation:yrFlipFace 1s ease-in-out .3s both}
+.rv-on .years.rv.in::after{opacity:1}
+@keyframes yrFlip{from{transform:perspective(900px) rotateY(180deg)}to{transform:perspective(900px) rotateY(0)}}
+@keyframes yrFlipFace{0%,50%{opacity:0}50.1%,100%{opacity:1}}
+.years.spin,.rv-on .years.rv.in.spin{animation:yrSpin .9s linear both}
+.years.spin > *,.rv-on .years.rv.in.spin > *{animation:yrSpinFace .9s linear both}
+@keyframes yrSpin{from{transform:perspective(900px) rotateY(0)}to{transform:perspective(900px) rotateY(360deg)}}
+@keyframes yrSpinFace{0%,25%{opacity:1}25.1%,75%{opacity:0}75.1%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.years.spin,.years.spin > *{animation:none!important}.years .shine{color:#E9C46A;background:none;-webkit-background-clip:border-box;background-clip:border-box}}
