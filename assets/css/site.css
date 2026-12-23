@@ -256,6 +256,7 @@ button{cursor:pointer}
 .rv-on #award .wrap > div.rv.rv-fast.in:first-child{transform:none}
 /* 「讓台灣的米香，被世界看見。」出現時，紅線由左到右劃過字底再消失 */
 .red-line{background:linear-gradient(#B3261E,#B3261E) no-repeat left bottom/0% 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-bottom:4px}
-.h2.in .red-line,.h2:not(.rv) .red-line{animation:redLine 1.6s cubic-bezier(.6,0,.3,1) .35s both}
+.h2.in .red-line,.h2:not(.rv) .red-line{animation:redLine 1.3s cubic-bezier(.55,0,.35,1) .35s both}
+.h2.in .red-line.l2,.h2:not(.rv) .red-line.l2{animation-delay:1s}  /* 第一行劃完才接第二行 */
 @keyframes redLine{0%{background-size:0% 3px;background-position:left bottom}50%{background-size:100% 3px;background-position:left bottom}50.01%{background-size:100% 3px;background-position:right bottom}100%{background-size:0% 3px;background-position:right bottom}}
 @media (prefers-reduced-motion:reduce){.red-line{animation:none!important}}
