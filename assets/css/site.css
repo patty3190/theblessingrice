@@ -249,3 +249,13 @@ button{cursor:pointer}
   .hero .wrap > *:nth-child(2){animation-delay:.12s}.hero .wrap > *:nth-child(3){animation-delay:.24s}.hero .wrap > *:nth-child(4){animation-delay:.36s}.hero .wrap > *:nth-child(n+5){animation-delay:.48s}
 }
 @keyframes heroIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+.rv-on .rv.rv-fast{transform:translateY(16px);transition-duration:.45s,.45s}
+.rv-on .rv.rv-fast.in{transform:none}
+.rv-on #award .wrap > div.rv.rv-fast:first-child{transform:translateY(16px)}
+.rv-on #award .wrap > div.rv.rv-fast.in:first-child{transform:none}
+/* 「讓台灣的米香，被世界看見。」出現時，紅線由左到右劃過字底再消失 */
+.red-line{background:linear-gradient(#B3261E,#B3261E) no-repeat left bottom/0% 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-bottom:4px}
+.h2.in .red-line,.h2:not(.rv) .red-line{animation:redLine 1.6s cubic-bezier(.6,0,.3,1) .35s both}
+@keyframes redLine{0%{background-size:0% 3px;background-position:left bottom}50%{background-size:100% 3px;background-position:left bottom}50.01%{background-size:100% 3px;background-position:right bottom}100%{background-size:0% 3px;background-position:right bottom}}
+@media (prefers-reduced-motion:reduce){.red-line{animation:none!important}}

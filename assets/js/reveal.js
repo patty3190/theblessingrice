@@ -12,12 +12,13 @@
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
   function scan(root) {
     root.querySelectorAll(SEL).forEach((el) => {
-      if (el.classList.contains('rv') || el.closest('.hero')) return;
+      if (el.classList.contains('rv') || el.closest('.hero, #products')) return;  // 商品系列不加特效
       el.classList.add('rv');
+      if (el.closest('#award, #quality, #contact')) el.classList.add('rv-fast');  // 得獎以下出來快一點
       // 同一排的卡片依序出現
       const sibs = [...el.parentElement.children].filter((x) => x.matches(SEL));
       const i = sibs.indexOf(el);
-      if (sibs.length > 1 && i > 0) el.style.setProperty('--d', Math.min(i, 5) * 0.09 + 's');
+      if (sibs.length > 1 && i > 0) el.style.setProperty('--d', Math.min(i, 5) * (el.classList.contains('rv-fast') ? 0.05 : 0.09) + 's');
       io.observe(el);
     });
   }
