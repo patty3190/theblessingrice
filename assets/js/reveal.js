@@ -4,7 +4,7 @@
   document.documentElement.classList.add('rv-on');
   const SEL = [
     '.section .eyebrow', '.section .h2', '.section .prose', '.section .lead-dark', '.gift-desc',
-    '.story-photo', '.years', '.steps > div', '.award-cards > div', '#award .wrap > div:first-child',
+    '.story-photo', '.years', '.sake-tag', '.steps > div', '.award-cards > div', '#award .wrap > div:first-child',
     '.q-card', '.series-head', '.prod', '.sake-card', '#sake .wrap > *', '.cta .wrap > *', '.filters'
   ].join(',');
   const io = new IntersectionObserver((es) => {
