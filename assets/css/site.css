@@ -287,3 +287,19 @@ button{cursor:pointer}
 .sake-tag.in .gold-line,.sake-tag:not(.rv) .gold-line{animation:goldLine 1.6s cubic-bezier(.55,0,.35,1) .45s both}
 @keyframes goldLine{0%{background-size:0% 2px;background-position:left bottom}50%{background-size:100% 2px;background-position:left bottom}50.01%{background-size:100% 2px;background-position:right bottom}100%{background-size:0% 2px;background-position:right bottom}}
 @media (prefers-reduced-motion:reduce){.gold-line{animation:none!important}}
+
+/* 得獎三項：華麗燙金卡＋閃爍星星＋光澤掃過 */
+.award-cards div{position:relative;overflow:hidden;background:radial-gradient(130% 120% at 50% 0%,#3B2B1B 0%,#211912 55%,#17110C 100%);border:1px solid #C9973F;box-shadow:0 10px 26px rgba(30,18,6,.28),inset 0 0 0 3px #211912,inset 0 0 0 4px rgba(233,196,106,.5);color:#F6E3B4;padding:22px 12px 18px;letter-spacing:.06em}
+.award-cards span{font-size:30px;line-height:1;margin-bottom:8px;background:linear-gradient(120deg,#B07A2A 10%,#FFE9A8 35%,#E9C46A 50%,#FFF6D6 62%,#B07A2A 90%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,210,120,.55));animation:starGlow 2.4s ease-in-out infinite}
+.award-cards div:nth-child(2) span{animation-delay:.4s}.award-cards div:nth-child(3) span{animation-delay:.8s}
+@keyframes starGlow{0%,100%{background-position:100% 0;filter:drop-shadow(0 0 4px rgba(255,210,120,.4));transform:scale(1)}50%{background-position:0 0;filter:drop-shadow(0 0 12px rgba(255,220,140,.95));transform:scale(1.12)}}
+/* 光澤掃過 */
+.award-cards div::after{content:"";position:absolute;top:-30%;left:-70%;width:45%;height:160%;background:linear-gradient(100deg,transparent,rgba(255,236,180,.35),transparent);transform:skewX(-20deg);animation:awSweep 3.6s ease-in-out infinite;pointer-events:none}
+.award-cards div:nth-child(2)::after{animation-delay:.35s}.award-cards div:nth-child(3)::after{animation-delay:.7s}
+@keyframes awSweep{0%,45%{left:-70%}80%,100%{left:140%}}
+/* 角落小星光閃爍 */
+.award-cards div::before{content:"✦";position:absolute;top:8px;right:10px;font-size:11px;color:#FFE6A8;text-shadow:0 0 6px #FFD27A;opacity:0;animation:twinkle 2.2s ease-in-out infinite;pointer-events:none}
+.award-cards div:nth-child(2)::before{left:10px;right:auto;top:auto;bottom:8px;animation-delay:.7s}
+.award-cards div:nth-child(3)::before{animation-delay:1.3s}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.award-cards span,.award-cards div::after,.award-cards div::before{animation:none}.award-cards div::before{opacity:.8}}
