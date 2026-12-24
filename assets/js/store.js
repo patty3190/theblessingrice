@@ -102,7 +102,7 @@
       if (!x.sake && !items.length) return '';
       return `<div class="series"><div class="series-head">${x.code ? `<span class="series-code">${x.code}</span>` : ''}<h3 class="serif">${esc(x.title)}</h3>${x.en ? `<span class="en">${x.en}</span>` : ''}
         ${x.lead ? `<p class="lead">${esc(x.lead)}</p>` : ''}${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}</div>
-        ${x.sake ? `<div class="sake-card"><img src="assets/img/products/sake-bottle.jpg" alt="福稻純糙米清酒酒瓶與外盒" loading="lazy"><div class="t"><h4 class="serif">福稻純糙米清酒</h4><p>依法酒類不於網路販售，購買請透過 LINE 洽詢或實體通路。</p>
+        ${x.sake ? `<div class="sake-card"><div class="sake-pic" data-view="sake" role="button" tabindex="0" aria-label="看福稻純糙米清酒的大圖與介紹"><img src="assets/img/products/sake-bottle.jpg" alt="福稻純糙米清酒酒瓶與外盒" loading="lazy"><span class="zoom" aria-hidden="true">看大圖</span></div><div class="t"><h4 class="serif">福稻純糙米清酒</h4><p>依法酒類不於網路販售，購買請透過 LINE 洽詢或實體通路。</p>
           <a class="btn line js-line" href="#contact">透過 LINE 洽詢</a><p style="margin:14px 0 0;font-weight:700;color:#F6F0E4">禁止酒駕，未滿十八歲請勿飲酒。</p></div></div>`
           : `<div class="grid">${items.map(card).join('')}</div>`}</div>`;
     }).join('') || '<p class="muted">這個系列目前沒有商品。</p>';
@@ -325,8 +325,20 @@
     const dx = (r.left + r.width / 2) - (c.left + c.width / 2), dy = (r.top + r.height / 2) - (c.top + c.height / 2);
     return `translate(${dx}px, ${dy}px) scale(${Math.max(0.15, r.width / c.width)}) rotateY(-100deg)`;
   }
+  // 清酒依法不在網路販售：卡片只放介紹與 LINE 洽詢，不放購物車
+  function sakeViewer() {
+    const ser = SERIES.find((x) => x.sake) || {};
+    pv.querySelector('.pv-img').innerHTML = '<img src="assets/img/products/sake-bottle.jpg" alt="福稻純糙米清酒酒瓶與外盒">';
+    pv.querySelector('.pv-info').innerHTML = `<p class="eyebrow">${esc(ser.title || '清酒系列')}</p><h2 class="serif" id="pvTitle">福稻純糙米清酒</h2>
+      ${[ser.lead, ser.desc].filter(Boolean).length ? `<p class="pv-desc">${esc([ser.lead, ser.desc].filter(Boolean).join(' '))}</p>` : ''}
+      <p class="pv-desc" style="font-size:15px">依法酒類不於網路販售，購買請透過 LINE 洽詢或實體通路。</p>
+      <div class="pv-foot" style="flex-direction:column;align-items:flex-start"><a class="btn line" href="${esc(lineLink())}"${lineLink().startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>透過 LINE 洽詢</a>
+      <p style="margin:0;font-weight:700">禁止酒駕，未滿十八歲請勿飲酒。</p></div>`;
+  }
   function openViewer(id, pic) {
-    const p = byId(id); if (!p || pvBusy) return;
+    if (pvBusy) return;
+    const p = id === 'sake' ? null : byId(id); if (id !== 'sake' && !p) return;
+    if (id === 'sake') { sakeViewer(); return showViewer(pic); }
     const ser = SERIES.find((x) => x.cat === p.category);
     const intro = p.description || (p.category === GIFT ? settings.giftbox_desc : ser ? [ser.lead, ser.desc].filter(Boolean).join(' ') : '');
     const buy = p.price > 0 && p.stock > 0;
@@ -337,6 +349,9 @@
       ${intro ? `<p class="pv-desc">${esc(intro)}</p>` : ''}
       <div class="pv-foot">${p.price > 0 ? `<span class="price">${money(p.price)}</span>` : '<span class="price ask">價格請洽 LINE</span>'}
       ${buy ? `<button class="add" data-add="${p.id}">加入購物車</button>` : p.price > 0 ? '<span class="soldout">暫時售完</span>' : ''}</div>`;
+    showViewer(pic);
+  }
+  function showViewer(pic) {
     pvFrom = pic; pv.hidden = false; document.body.style.overflow = 'hidden';
     pv.querySelector('.pv-x').focus({ preventScroll: true });
     if (calm() || !pvCard.animate) return;

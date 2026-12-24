@@ -369,3 +369,9 @@ button{cursor:pointer}
 .pv-x{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:50%;border:1px solid #E6D3AE;background:rgba(255,253,248,.92);font-size:24px;line-height:1;cursor:pointer;color:var(--ink)}
 @media (max-width:720px){.pv{padding:12px}.pv-card{grid-template-columns:1fr}.pv-img{min-height:0;aspect-ratio:1/1}.pv-info{padding:24px 22px 22px}.pv-info h2{font-size:26px}}
 .toast{z-index:95}
+
+.sake-card .sake-pic{position:relative;flex:0 0 220px;cursor:zoom-in}
+.sake-card .sake-pic img{display:block}
+.sake-card .sake-pic .zoom{position:absolute;right:10px;bottom:10px;padding:5px 11px;border-radius:999px;background:rgba(42,38,32,.72);color:#FFF6E6;font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .25s;pointer-events:none}
+.sake-card .sake-pic:hover .zoom,.sake-card .sake-pic:focus-visible .zoom{opacity:1}
+@media (hover:none){.sake-card .sake-pic .zoom{opacity:1}}
