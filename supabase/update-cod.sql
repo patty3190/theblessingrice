@@ -1,6 +1,6 @@
 -- 2026-12-17 追加：宅配「貨到付款」（黑貓）
 -- 用法：Supabase → SQL Editor → New query，貼上整份，按 Run。可以重複執行。
--- 規則：貨到付款只限宅配；現金只限到加工場自取；7-11 取貨只能轉帳。
+-- 規則：貨到付款只限宅配；現金只限到福運稻實體店自取；7-11 取貨只能轉帳。
 alter table public.settings add column if not exists enable_cod boolean not null default true;
 alter table public.settings add column if not exists cod_fee int not null default 0;
 alter table public.orders drop constraint if exists orders_payment_method_check;
@@ -35,7 +35,7 @@ begin
      or (v_pay = 'transfer' and not s.enable_transfer)
      or (v_pay = 'cash' and not s.enable_cash)
      or (v_pay = 'cod' and not s.enable_cod) then raise exception '請選擇付款方式'; end if;
-  if v_pay = 'cash' and v_ship <> 'pickup' then raise exception '現金付款只限到加工場自取'; end if;
+  if v_pay = 'cash' and v_ship <> 'pickup' then raise exception '現金付款只限到福運稻實體店自取'; end if;
   if v_pay = 'cod' and v_ship <> 'home' then raise exception '貨到付款只限宅配'; end if;
   if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) = 0 or jsonb_array_length(items) > 30 then
     raise exception '購物車是空的';

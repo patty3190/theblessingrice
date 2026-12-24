@@ -5,7 +5,7 @@
 var TO = 'theblessingrice@gmail.com';   // 收通知的信箱，可以改成多個：'a@gmail.com,b@gmail.com'
 var ADMIN_URL = 'https://patty3190.github.io/theblessingrice/admin/';
 
-var SHIP = { '711': '7-11 取貨', home: '宅配到府', pickup: '到加工場自取' };
+var SHIP = { '711': '7-11 取貨', home: '宅配到府', pickup: '到福運稻實體店自取' };
 var PAY = { transfer: '銀行轉帳', cash: '現金' };
 
 function doPost(e) {

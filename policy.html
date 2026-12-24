@@ -34,7 +34,7 @@
 <table><tbody id="feeRows"><tr><td colspan="2" class="muted">載入中…</td></tr></tbody></table>
 <p id="freeLine"></p>
 <p id="shipDays"></p>
-<p>付款方式：銀行轉帳（各種取貨方式皆可）、貨到付款（限宅配，由黑貓宅急便代收）、現金（限到加工場自取）。選擇轉帳的訂單，請在下單後 <span id="tDays">3</span> 天內完成匯款（匯款帳號請透過 <a href="https://line.me/R/ti/p/%40348dlbqj" target="_blank" rel="noopener">LINE 聯絡小編</a>索取），並到「<a href="order.html">查詢訂單</a>」回報帳號末五碼，確認收款後安排出貨。</p>
+<p>付款方式：銀行轉帳（各種取貨方式皆可）、貨到付款（限宅配，由黑貓宅急便代收）、現金（限到福運稻實體店自取）。選擇轉帳的訂單，請在下單後 <span id="tDays">3</span> 天內完成匯款（匯款帳號請透過 <a href="https://line.me/R/ti/p/%40348dlbqj" target="_blank" rel="noopener">LINE 聯絡小編</a>索取），並到「<a href="order.html">查詢訂單</a>」回報帳號末五碼，確認收款後安排出貨。</p>
 <p>福稻純糙米清酒依法不於網路販售，請透過 LINE 洽詢或實體通路購買。</p>
 </section>
 
@@ -73,7 +73,7 @@ FY.loadSettings().catch(() => FY.DEMO_SETTINGS).then((s) => {
   const free = (over) => over > 0 ? `，滿 ${FY.money(over)} 免運` : '';
   if (s.enable_711) rows.push(['7-11 取貨', FY.money(s.fee_711) + free(s.free_711_over) + `（限重 ${s.kg_711} 公斤）`]);
   if (s.enable_home) rows.push(['宅配到府', FY.money(s.fee_home) + free(s.free_shipping_over) + `（限重 ${s.kg_home} 公斤）`]);
-  if (s.enable_pickup) rows.push(['到加工場自取（' + s.pickup_address + '）', '免運費，需聯繫小編確認取貨時間']);
+  if (s.enable_pickup) rows.push(['到福運稻實體店自取（' + s.pickup_address + '）', '免運費，需聯繫小編確認取貨時間']);
   document.getElementById('feeRows').innerHTML = rows.map(([a, b]) => `<tr><th>${FY.esc(a)}</th><td>${b}</td></tr>`).join('');
   document.getElementById('freeLine').textContent = `免運以單筆訂單的商品金額計算。超商包裹超過 ${s.kg_711} 公斤、宅配超過 ${s.kg_home} 公斤時，我們會先與你聯繫安排寄送方式。`;
   document.getElementById('shipDays').textContent = s.ship_days + '。';

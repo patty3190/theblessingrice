@@ -197,7 +197,7 @@
         <label class="f">訂單編號<input class="in" name="order_no" placeholder="留空會自動產生"></label>
         <label class="f">姓名<input class="in" name="customer_name" required></label>
         <label class="f">電話<input class="in" name="phone" required></label>
-        <label class="f">取貨方式<select class="in" name="ship_method"><option value="711">7-11 取貨</option><option value="home">宅配</option><option value="pickup">自取</option></select></label>
+        <label class="f">取貨方式<select class="in" name="ship_method"><option value="711">7-11 取貨</option><option value="home">宅配</option><option value="pickup">實體店自取</option></select></label>
         <label class="f">門市或地址<input class="in" name="ship_detail"></label>
         <label class="f">付款方式<select class="in" name="payment_method"><option value="transfer">轉帳</option><option value="cash">現金</option><option value="cod">黑貓貨到付款</option></select></label>
         <label class="f">目前狀態<select class="in" name="status"><option value="unpaid">待付款</option><option value="paid">已付款，待出貨</option><option value="shipped">已出貨</option><option value="done">已完成</option></select></label>
@@ -460,9 +460,9 @@
     return `<div><h1 class="serif">運送與金流設定</h1><p class="sub">改完按最下面的「儲存設定」，前台結帳頁就會跟著改。</p></div>
     <form id="sf" style="display:flex;flex-direction:column;gap:18px;max-width:900px">
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">運送方式</h2>
-        ${sw('enable_711', '7-11 取貨', '顧客填門市名稱，你到 7-11 寄件')}${sw('enable_home', '宅配到府', '顧客填地址')}${sw('enable_pickup', '到加工場自取', '顯示下面的自取地址')}
-        <div class="grid2" style="margin-top:10px">${inp('fee_711', '7-11 運費', 'number')}${inp('fee_home', '宅配運費', 'number')}${inp('fee_pickup', '自取費用', 'number')}${inp('free_711_over', '超商滿額免運（0 = 不提供）', 'number')}${inp('free_shipping_over', '宅配滿額免運（0 = 不提供）', 'number')}${inp('kg_711', '超商限重（公斤）', 'number')}${inp('kg_home', '宅配限重（公斤）', 'number')}</div>
-        <div class="grid2" style="margin-top:10px">${inp('pickup_address', '自取地址')}${inp('ship_days', '出貨時間說明')}</div></section>
+        ${sw('enable_711', '7-11 取貨', '顧客填門市名稱，你到 7-11 寄件')}${sw('enable_home', '宅配到府', '顧客填地址')}${sw('enable_pickup', '到福運稻實體店自取', '顯示下面的自取地址')}
+        <div class="grid2" style="margin-top:10px">${inp('fee_711', '7-11 運費', 'number')}${inp('fee_home', '宅配運費', 'number')}${inp('fee_pickup', '實體店自取費用', 'number')}${inp('free_711_over', '超商滿額免運（0 = 不提供）', 'number')}${inp('free_shipping_over', '宅配滿額免運（0 = 不提供）', 'number')}${inp('kg_711', '超商限重（公斤）', 'number')}${inp('kg_home', '宅配限重（公斤）', 'number')}</div>
+        <div class="grid2" style="margin-top:10px">${inp('pickup_address', '實體店地址（自取）')}${inp('ship_days', '出貨時間說明')}</div></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">付款方式</h2>
         ${sw('enable_transfer', '銀行轉帳', '顧客透過 LINE 向小編索取帳號，匯款後回報末五碼')}${sw('enable_cod', '貨到付款（宅配）', '黑貓宅急便代收貨款；只有選宅配時才會出現')}${sw('enable_cash', '現金', '取貨或自取時付現')}
         <div class="grid2" style="margin-top:10px">${inp('cod_fee', '貨到付款手續費（0 = 不另收）', 'number')}${inp('cash_label', '現金選項的名稱')}${inp('transfer_days', '幾天內要匯款', 'number')}</div>
@@ -511,7 +511,7 @@
   async function testHook() {
     const u = document.getElementById('hookUrl').value.trim(), msg = document.getElementById('hookMsg');
     if (!hookOk(u)) { msg.textContent = '請先填上正確的通知網址'; return; }
-    if (/supabase\.co/.test(u)) { msg.textContent = 'Resend 版本請直接在官網下一張測試單（選自取、現金），1 分鐘內會收到信。'; return; }
+    if (/supabase\.co/.test(u)) { msg.textContent = 'Resend 版本請直接在官網下一張測試單（選實體店自取、現金），1 分鐘內會收到信。'; return; }
     const sample = { order_no: 'TEST' + Date.now().toString().slice(-6), customer_name: '測試顧客', phone: '0912345678', ship_method: '711', ship_detail: '7-11 東引門市（店號 188957）', payment_method: 'transfer', note: '這是後台寄出的測試信', items: [{ name: '白米', spec: '一斤', price: 80, qty: 2 }], shipping_fee: 65, total: 225, created_at: new Date().toISOString() };
     try { await fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(sample) }); msg.textContent = '已送出測試，請到信箱看看（1 分鐘內，也看一下垃圾郵件）。'; }
     catch (e) { msg.textContent = '送出失敗：' + errMsg(e); }

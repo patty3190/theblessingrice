@@ -170,7 +170,7 @@ begin
      or (v_pay = 'transfer' and not s.enable_transfer)
      or (v_pay = 'cash' and not s.enable_cash)
      or (v_pay = 'cod' and not s.enable_cod) then raise exception '請選擇付款方式'; end if;
-  if v_pay = 'cash' and v_ship <> 'pickup' then raise exception '現金付款只限到加工場自取'; end if;
+  if v_pay = 'cash' and v_ship <> 'pickup' then raise exception '現金付款只限到福運稻實體店自取'; end if;
   if v_pay = 'cod' and v_ship <> 'home' then raise exception '貨到付款只限宅配'; end if;
   if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) = 0 or jsonb_array_length(items) > 30 then
     raise exception '購物車是空的';

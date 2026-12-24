@@ -31,7 +31,7 @@
     unpaid: ['待付款', '#FBEBD3', '#7A4406'], paid: ['待出貨', '#FCE1CC', '#8A3A00'], shipped: ['已出貨', '#E3ECF6', '#1F4572'],
     done: ['已完成', '#E4EEDC', '#2F4A1E'], cancelled: ['已取消', '#ECE8E1', '#5E564A']
   };
-  const SHIP = { '711': '7-11 取貨', home: '宅配', pickup: '自取' };
+  const SHIP = { '711': '7-11 取貨', home: '宅配', pickup: '實體店自取' };
   const PAY = { transfer: '銀行轉帳', cash: '現金', cod: '黑貓貨到付款' };
   const SOURCE = { web: '官網', line: 'LINE', myship: '賣貨便', other: '其他' };
   function badge(status) {
