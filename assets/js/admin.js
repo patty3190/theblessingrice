@@ -453,7 +453,7 @@
         <p class="muted" style="font-size:13px;margin:10px 0 0">網站不會顯示匯款帳號，選轉帳的顧客會看到「LINE 聯絡小編」按鈕（使用下面的 LINE 帳號）。</p></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">新訂單 Email 通知</h2>
         <p class="muted" style="font-size:13px;margin:0 0 6px">官網有新訂單時，系統會呼叫這個網址寄通知信。預設是 Supabase 的 notify-order 程式（用 Resend 寄）；也可以換成 Google Apps Script 網址改用 Gmail 寄。這個網址只有管理員看得到。</p>
-        <label class="f">通知網址<input class="in" id="hookUrl" placeholder="https://chkmmzblqwqjfsmzrarq.supabase.co/functions/v1/notify-order" autocomplete="off"></label>
+        <label class="f">通知網址<input class="in" id="hookUrl" placeholder="https://htveggekcjyavebvsqov.supabase.co/functions/v1/notify-order" autocomplete="off"></label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn dark" data-act="saveHook">儲存通知網址</button><button type="button" class="btn" data-act="testHook">寄一封測試信</button></div>
         <p class="muted" id="hookMsg" style="font-size:13px;margin:8px 0 0"></p></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">後台管理員（Google 登入）</h2>
