@@ -49,8 +49,8 @@
   function card(p) {
     const buy = p.price > 0 && p.stock > 0;
     return `<article class="prod">
-        <div class="pic">${imgOf(p) ? `<img src="${esc(imgOf(p))}" alt="${esc(p.name)} ${esc(p.spec)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
-        ${p.award ? '<span class="tag"><i aria-hidden="true">★</i>Great Taste 一星</span>' : ''}</div>
+        <div class="pic" data-view="${p.id}" role="button" tabindex="0" aria-label="看${esc(p.name)}的大圖與介紹">${imgOf(p) ? `<img src="${esc(imgOf(p))}" alt="${esc(p.name)} ${esc(p.spec)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
+        ${p.award ? '<span class="tag"><i aria-hidden="true">★</i>Great Taste 一星</span>' : ''}<span class="zoom" aria-hidden="true">看大圖</span></div>
         <div class="body">
           <h3 class="serif">${esc(p.name)}</h3>
           <p class="spec">${esc(p.spec)}</p>
@@ -311,6 +311,55 @@
       <button class="btn dark" id="doneClose">好的</button>`;
     $('doneClose').onclick = closeCheckout;
   }
+
+  // ---- 商品大圖：點商品照片，卡片翻轉放大，顯示大圖與介紹 ----
+  const pv = document.createElement('div');
+  pv.className = 'pv'; pv.hidden = true;
+  pv.innerHTML = '<div class="pv-back"></div><div class="pv-card" role="dialog" aria-modal="true" aria-labelledby="pvTitle"><button class="pv-x" type="button" aria-label="關閉">×</button><div class="pv-img"></div><div class="pv-info"></div></div>';
+  document.body.appendChild(pv);
+  const pvCard = pv.querySelector('.pv-card');
+  let pvFrom = null, pvBusy = false;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fromTransform(r) {
+    const c = pvCard.getBoundingClientRect();
+    const dx = (r.left + r.width / 2) - (c.left + c.width / 2), dy = (r.top + r.height / 2) - (c.top + c.height / 2);
+    return `translate(${dx}px, ${dy}px) scale(${Math.max(0.15, r.width / c.width)}) rotateY(-100deg)`;
+  }
+  function openViewer(id, pic) {
+    const p = byId(id); if (!p || pvBusy) return;
+    const ser = SERIES.find((x) => x.cat === p.category);
+    const intro = p.description || (p.category === GIFT ? settings.giftbox_desc : ser ? [ser.lead, ser.desc].filter(Boolean).join(' ') : '');
+    const buy = p.price > 0 && p.stock > 0;
+    pv.querySelector('.pv-img').innerHTML = imgOf(p) ? `<img src="${esc(imgOf(p))}" alt="${esc(p.name)} ${esc(p.spec)}">` : `<span class="ph">${esc(p.name.slice(0, 1))}</span>`;
+    pv.querySelector('.pv-info').innerHTML = `<p class="eyebrow">${esc(p.category === GIFT ? (settings.giftbox_title || '新年禮盒') : ser ? ser.title : p.category)}</p>
+      <h2 class="serif" id="pvTitle">${esc(p.name)}</h2>${p.spec ? `<p class="pv-spec">${esc(p.spec)}</p>` : ''}
+      ${p.award ? '<span class="tag pv-tag"><i aria-hidden="true">★</i>2026 Great Taste 一星</span>' : ''}
+      ${intro ? `<p class="pv-desc">${esc(intro)}</p>` : ''}
+      <div class="pv-foot">${p.price > 0 ? `<span class="price">${money(p.price)}</span>` : '<span class="price ask">價格請洽 LINE</span>'}
+      ${buy ? `<button class="add" data-add="${p.id}">加入購物車</button>` : p.price > 0 ? '<span class="soldout">暫時售完</span>' : ''}</div>`;
+    pvFrom = pic; pv.hidden = false; document.body.style.overflow = 'hidden';
+    pv.querySelector('.pv-x').focus({ preventScroll: true });
+    if (calm() || !pvCard.animate) return;
+    pvBusy = true;
+    pvCard.animate([{ transform: fromTransform(pic.getBoundingClientRect()), opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => { pvBusy = false; };
+    pv.querySelector('.pv-back').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+  }
+  function closeViewer() {
+    if (pv.hidden || pvBusy) return;
+    const done = () => { pv.hidden = true; document.body.style.overflow = ''; pvBusy = false; if (pvFrom) pvFrom.focus({ preventScroll: true }); };
+    if (calm() || !pvCard.animate || !pvFrom) return done();
+    pvBusy = true;
+    pvCard.animate([{ transform: 'none', opacity: 1 }, { transform: fromTransform(pvFrom.getBoundingClientRect()), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = done;
+    pv.querySelector('.pv-back').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' });
+  }
+  pv.querySelector('.pv-x').onclick = closeViewer;
+  pv.querySelector('.pv-back').onclick = closeViewer;
+  document.addEventListener('click', (e) => { const pic = e.target.closest('[data-view]'); if (pic) openViewer(pic.dataset.view, pic); });
+  document.addEventListener('keydown', (e) => {
+    if (!pv.hidden && e.key === 'Escape') { e.stopPropagation(); closeViewer(); return; }
+    const pic = e.target.closest && e.target.closest('[data-view]');
+    if (pic && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openViewer(pic.dataset.view, pic); }
+  }, true);
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;

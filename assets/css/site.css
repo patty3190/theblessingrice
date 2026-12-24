@@ -338,8 +338,34 @@ button{cursor:pointer}
 
 /* 商品卡「Great Taste 一星」：燙金徽章＋流光＋星星閃爍 */
 .prod .pic{position:relative}
-.prod .tag{display:inline-flex;align-items:center;gap:5px;overflow:hidden;isolation:isolate;padding:6px 13px 6px 10px;font-size:12.5px;font-weight:700;letter-spacing:.05em;color:#3A2410;text-shadow:0 1px 0 rgba(255,245,210,.7);background:linear-gradient(135deg,#B07A2A 0%,#E9C46A 25%,#FFF1BF 45%,#D9A845 65%,#F6D98A 85%,#A8701F 100%);background-size:200% 200%;border:1px solid #F3D892;box-shadow:inset 0 1px 0 rgba(255,250,225,.9),inset 0 -1px 2px rgba(120,70,10,.35),0 4px 12px rgba(120,80,20,.35),0 0 0 2px rgba(255,236,180,.35);animation:goldBg 6s ease-in-out infinite}
-.prod .tag i{font-style:normal;font-size:13px;color:#7A4A10;text-shadow:0 0 6px rgba(255,240,190,.95);animation:tagStar 2.4s ease-in-out infinite}
-.prod .tag::after{content:"";position:absolute;top:-50%;left:-70%;width:45%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-22deg);animation:goldSweep 3.4s ease-in-out infinite;z-index:-1;pointer-events:none}
+.prod .tag,.pv-tag{display:inline-flex;align-items:center;gap:5px;overflow:hidden;isolation:isolate;padding:6px 13px 6px 10px;font-size:12.5px;font-weight:700;letter-spacing:.05em;color:#3A2410;text-shadow:0 1px 0 rgba(255,245,210,.7);background:linear-gradient(135deg,#B07A2A 0%,#E9C46A 25%,#FFF1BF 45%,#D9A845 65%,#F6D98A 85%,#A8701F 100%);background-size:200% 200%;border:1px solid #F3D892;box-shadow:inset 0 1px 0 rgba(255,250,225,.9),inset 0 -1px 2px rgba(120,70,10,.35),0 4px 12px rgba(120,80,20,.35),0 0 0 2px rgba(255,236,180,.35);animation:goldBg 6s ease-in-out infinite}
+.prod .tag i,.pv-tag i{font-style:normal;font-size:13px;color:#7A4A10;text-shadow:0 0 6px rgba(255,240,190,.95);animation:tagStar 2.4s ease-in-out infinite}
+.prod .tag::after,.pv-tag::after{content:"";position:absolute;top:-50%;left:-70%;width:45%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-22deg);animation:goldSweep 3.4s ease-in-out infinite;z-index:-1;pointer-events:none}
 @keyframes tagStar{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.25) rotate(18deg)}}
 @media (prefers-reduced-motion:reduce){.prod .tag,.prod .tag i,.prod .tag::after{animation:none}}
+
+/* 商品大圖檢視（點商品照片） */
+.prod .pic[data-view]{cursor:zoom-in}
+.prod .pic .zoom{position:absolute;right:10px;bottom:10px;padding:5px 11px;border-radius:999px;background:rgba(42,38,32,.72);color:#FFF6E6;font-size:12px;letter-spacing:.08em;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+.prod .pic:hover .zoom,.prod .pic:focus-visible .zoom{opacity:1;transform:none}
+.prod .pic img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.prod .pic:hover img{transform:scale(1.04)}
+@media (hover:none){.prod .pic .zoom{opacity:1;transform:none}}
+.pv{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;perspective:1600px}
+.pv-back{position:absolute;inset:0;background:rgba(24,18,12,.72);backdrop-filter:blur(3px)}
+.pv-card{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);width:min(960px,100%);max-height:calc(100vh - 48px);overflow:auto;background:#FFFDF8;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);border:1px solid #E6D3AE;transform-origin:center}
+.pv-img{background:#fff;display:flex;align-items:center;justify-content:center;min-height:320px}
+.pv-img img{width:100%;height:100%;max-height:calc(100vh - 48px);object-fit:contain}
+.pv-img .ph{font-family:'Noto Serif TC',serif;font-size:120px;font-weight:900;color:#D9C7A6}
+.pv-info{padding:40px 36px 32px;display:flex;flex-direction:column;gap:10px}
+.pv-info .eyebrow{margin:0}
+.pv-info h2{margin:0;font-size:32px;line-height:1.25}
+.pv-spec{margin:0;color:var(--muted);font-size:15px}
+.pv-tag{position:relative!important;border-radius:999px;align-self:flex-start;margin-top:4px}
+.pv-desc{margin:8px 0 0;font-size:16px;line-height:1.85;color:var(--ink2)}
+.pv-foot{margin-top:auto;padding-top:20px;border-top:1px solid #EFE3CB;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pv-foot .price{font-size:24px;font-weight:700}
+.pv-foot .add{min-height:48px;padding:0 24px;border-radius:999px;border:none;background:var(--orange);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer}
+.pv-x{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:50%;border:1px solid #E6D3AE;background:rgba(255,253,248,.92);font-size:24px;line-height:1;cursor:pointer;color:var(--ink)}
+@media (max-width:720px){.pv{padding:12px}.pv-card{grid-template-columns:1fr}.pv-img{min-height:0;aspect-ratio:1/1}.pv-info{padding:24px 22px 22px}.pv-info h2{font-size:26px}}
+.toast{z-index:95}
