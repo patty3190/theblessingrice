@@ -300,7 +300,9 @@
         <div class="row" style="align-items:center;flex-wrap:wrap;gap:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''}> 上架</label>
           <span style="display:flex;gap:8px"><button class="btn" data-delgift="${p.id}">刪除</button><button class="btn dark" data-saveprod="${p.id}">儲存</button></span></div>
       </div></section>`).join('') : '<section class="card" style="padding:28px;text-align:center" ><p class="muted" style="margin:0">還沒有禮盒，按右上角「＋ 新增禮盒」開始。</p></section>'}
-    <p class="muted" style="margin:0;font-size:13px">照片建議用正方形，上傳時會自動縮小。禮盒下單、庫存、訂單都跟一般商品一樣處理。</p>`;
+    <p class="muted" style="margin:0;font-size:13px">照片建議用正方形，上傳時會自動縮小。禮盒下單、庫存、訂單都跟一般商品一樣處理。</p>
+    <section class="card" style="padding:4px 20px 18px"><h2 style="font-size:18px;margin-bottom:4px">預覽</h2><p class="muted" style="font-size:13px;margin:0 0 10px">官網上看起來的樣子，邊打字邊更新（還沒按儲存也看得到）。只會顯示有勾「上架」的禮盒。</p>
+      <iframe id="giftPrev" title="官網預覽" style="width:100%;border:1px solid #E2D9C8;border-radius:10px;background:#F6F0E4;display:block;height:320px"></iframe></section>`;
   }
   // ---------- 最新消息（首頁跑馬燈） ----------
   function pageNews() {
@@ -314,7 +316,9 @@
       <label class="f" style="margin-top:12px">消息內容（一行一則，按 Enter 換下一則）
         <textarea class="in" id="newsItems" rows="8" style="resize:vertical;line-height:1.7" placeholder="🧧 2027 新年禮盒開始預購&#10;超商滿 600、宅配滿 1,500 免運">${esc(s.news_items || '')}</textarea></label>
       <p class="muted" style="font-size:13px;margin:8px 0 0">小技巧：可以加表情符號，例如 🧧 🎁 🌾。想暫時拿掉某一則，直接刪掉那一行再儲存就好。</p>
-      <button class="btn dark" data-act="saveNews" style="margin-top:12px">儲存</button></section>`;
+      <button class="btn dark" data-act="saveNews" style="margin-top:12px">儲存</button></section>
+    <section class="card" style="padding:4px 20px 18px"><h2 style="font-size:18px;margin-bottom:4px">預覽</h2><p class="muted" style="font-size:13px;margin:0 0 10px">官網最上方的跑馬燈，邊打字邊更新（還沒按儲存也看得到）。</p>
+      <iframe id="newsPrev" title="官網預覽" style="width:100%;border:1px solid #E2D9C8;border-radius:10px;background:#F6F0E4;display:block;height:64px"></iframe></section>`;
   }
   async function saveNews() {
     const on = document.querySelector('[data-nsw]').classList.contains('on');
@@ -564,7 +568,41 @@
     if (error) return toast(errMsg(error));
     toast('已移除'); if (e === me) return logout(); loadAdmins();
   }
+  // ---------- 預覽（iframe 載入官網樣式，和正式網站長得一樣） ----------
+  const SITE = new URL('../', location.href).href;
+  function previewDoc(body, script) {
+    return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><base href="${SITE}">
+      <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+      <link rel="stylesheet" href="assets/css/site.css"><style>body{margin:0}a,button{pointer-events:none}</style></head><body>${body}${script ? `<script>${script}<\/script>` : ''}</body></html>`;
+  }
+  const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+  function newsPreview() {
+    const fr = document.getElementById('newsPrev'); if (!fr) return;
+    const items = document.getElementById('newsItems').value.split('\n').map((x) => x.trim()).filter(Boolean);
+    if (!items.length) { fr.srcdoc = previewDoc('<p style="padding:20px;margin:0;color:#8A8170;font-size:14px">還沒有消息，跑馬燈不會顯示。</p>'); return; }
+    const one = items.map((x) => `<span>${esc(x)}</span><i aria-hidden="true">✦</i>`).join('');
+    fr.srcdoc = previewDoc(`<div class="news-bar"><div class="news-label"><span class="dot"></span>最新消息<span class="en">NEWS</span></div><div class="news-track"><div class="news-move" id="m"><span>${one}</span></div></div></div>`,
+      `const m=document.getElementById('m'),one=m.innerHTML;const go=()=>{const w=m.firstElementChild.offsetWidth||1,need=m.parentElement.offsetWidth||1,r=Math.min(20,Math.max(1,Math.ceil(need/w)));const g=m.firstElementChild.innerHTML.repeat(r);m.innerHTML='<span>'+g+'</span><span>'+g+'</span>';m.style.setProperty('--dur',Math.max(15,Math.round(w*r/60))+'s')};document.fonts.ready.then(go);`);
+  }
+  function giftPreview() {
+    const fr = document.getElementById('giftPrev'); if (!fr) return;
+    const rows = [...document.querySelectorAll('.gift-row')].map((r) => {
+      const v = (k) => { const el = r.querySelector(`[data-k="${k}"]`); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; };
+      return { name: v('name'), spec: v('spec'), price: Number(v('price')) || 0, stock: Number(v('stock')) || 0, description: v('description'), image_url: v('image_url'), active: v('active') };
+    }).filter((p) => p.active);
+    const card = (p) => `<article class="prod"><div class="pic">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : `<span class="ph">${esc((p.name || '禮').slice(0, 1))}</span>`}</div>
+      <div class="body"><h3 class="serif">${esc(p.name)}</h3><p class="spec">${esc(p.spec)}</p>${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
+      <div class="foot">${p.price > 0 ? `<span class="price">${money(p.price)}</span>` : '<span class="price ask">價格請洽 LINE</span>'}${p.price > 0 && p.stock > 0 ? '<button class="add">加入購物車</button>' : p.price > 0 ? '<span class="soldout">暫時售完</span>' : ''}</div></div></article>`;
+    const on = document.querySelector('[data-gsw]').classList.contains('on');
+    const note = !on ? '開關目前是關的，官網不會顯示這個區塊（下面是打開後的樣子）。' : !rows.length ? '目前沒有勾「上架」的禮盒，官網不會顯示這個區塊。' : '';
+    fr.srcdoc = previewDoc(`${note ? `<p style="margin:0;padding:10px 16px;background:#FFF1C9;color:#6B4A00;font-size:13px">${esc(note)}</p>` : ''}
+      <section class="section gift" style="padding:40px 0"><div class="wrap"><p class="eyebrow">GIFT BOX · 禮盒專區</p><h2 class="h2 serif">${esc(document.getElementById('gTitle').value || '新年禮盒')}</h2>
+      <p class="gift-desc">${esc(document.getElementById('gDesc').value)}</p><div class="grid">${rows.map(card).join('')}</div></div></section>`);
+    fr.onload = () => { try { fr.style.height = Math.min(1400, fr.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch (e) { /* ignore */ } };
+  }
   function bindPage() {
+    const ni = document.getElementById('newsItems'); if (ni) { ni.oninput = debounce(newsPreview, 300); newsPreview(); }
+    if (document.getElementById('giftPrev')) { const m = document.getElementById('main'), up = debounce(giftPreview, 300); m.oninput = up; m.onchange = up; m.onclick = (e) => { if (e.target.closest('[data-gsw]')) setTimeout(giftPreview, 0); }; giftPreview(); }
     const q = document.getElementById('q');
     if (q) q.oninput = () => { st.q = q.value; const pos = q.selectionStart; render(); const nq = document.getElementById('q'); nq.focus(); nq.setSelectionRange(pos, pos); };
     const src = document.getElementById('src'); if (src) src.onchange = () => { st.src = src.value; render(); };
