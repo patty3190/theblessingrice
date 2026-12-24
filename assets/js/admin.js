@@ -236,13 +236,21 @@
   }
 
   // ---------- 商品 ----------
+  // 官網內建的商品照片（沒上傳時用這些）
+  const PIMG = { '白米': 'white-rice', '糙米': 'brown-rice', '胚芽米': 'germ-rice', '玄米茶': 'genmaicha', '阿里山玄米紅茶': 'black-tea', '阿里山玄米烏龍茶': 'oolong', '阿里山玄米咖啡': 'coffee', '玄米甘酒': 'amazake', '香檬甘酒': 'shekwasha-amazake', '糙米餅': 'rice-cracker' };
+  const prodImg = (p) => p.image_url || (PIMG[p.name] ? `../assets/img/products/${PIMG[p.name]}.jpg` : '');
+  async function clearImage(id) {
+    const { error } = await sb.from('products').update({ image_url: '' }).eq('id', id);
+    if (error) return toast(errMsg(error));
+    toast('已移除上傳的照片'); await loadAll(); render();
+  }
   function pageProducts() {
     const P = st.products.filter((p) => p.category !== GIFT);
     return `<div class="head"><div><h1 class="serif">商品與庫存</h1><p class="sub">改完一列按「儲存」。關掉「上架」的商品，前台就看不到。</p></div><button class="btn dark" data-act="newProduct">＋ 新增商品</button></div>
     <div class="stats"><div class="card stat"><div class="l">上架中</div><div class="v">${P.filter((p) => p.active).length}</div></div>
       <div class="card stat"><div class="l">庫存偏低（少於 10）</div><div class="v" style="color:#9A4F0B">${P.filter((p) => p.active && p.stock > 0 && p.stock < 10).length}</div></div>
       <div class="card stat"><div class="l">已售完</div><div class="v">${P.filter((p) => p.active && p.stock === 0).length}</div></div></div>
-    <section class="card scroll"><table><thead><tr><th style="padding-left:14px">排序</th><th>商品名稱</th><th>規格</th><th>分類</th><th>售價</th><th>庫存</th><th>得獎標</th><th>上架</th><th>圖片網址</th><th>介紹</th><th></th></tr></thead><tbody>
+    <section class="card scroll"><table><thead><tr><th style="padding-left:14px">排序</th><th>商品名稱</th><th>規格</th><th>分類</th><th>售價</th><th>庫存</th><th>得獎標</th><th>上架</th><th>照片</th><th>介紹</th><th></th></tr></thead><tbody>
     ${P.map((p) => `<tr data-row="${p.id}">
       <td style="padding-left:14px"><input class="in" data-k="sort" type="number" value="${p.sort}" style="width:64px"></td>
       <td><input class="in" data-k="name" value="${esc(p.name)}" style="min-width:160px"></td>
@@ -252,11 +260,15 @@
       <td><input class="in" data-k="stock" type="number" min="0" value="${p.stock}" style="width:80px;${p.stock < 10 ? 'color:#8A3A00;font-weight:700' : ''}"></td>
       <td><input type="checkbox" data-k="award" ${p.award ? 'checked' : ''} aria-label="Great Taste 得獎標"></td>
       <td><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''} aria-label="上架"></td>
-      <td><input class="in" data-k="image_url" value="${esc(p.image_url)}" placeholder="https://…" style="width:160px"></td>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <span style="width:52px;height:52px;border-radius:8px;background:#F3EEE4;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center">${prodImg(p) ? `<img src="${esc(prodImg(p))}" alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="muted" style="font-size:11px">無</span>'}</span>
+        <span style="display:flex;flex-direction:column;gap:4px"><label class="btn" style="min-height:32px;padding:0 12px;font-size:13px;cursor:pointer;white-space:nowrap">上傳<input type="file" accept="image/*" data-upload="${p.id}" hidden></label>
+        ${p.image_url ? `<button type="button" class="link" data-clearimg="${p.id}" style="font-size:12px">${PIMG[p.name] ? '改回原圖' : '移除'}</button>` : ''}</span></div>
+        <input type="hidden" data-k="image_url" value="${esc(p.image_url)}"></td>
       <td><input class="in" data-k="description" value="${esc(p.description)}" style="min-width:200px"></td>
       <td><button class="btn dark" data-saveprod="${p.id}">儲存</button></td></tr>`).join('')}
     </tbody></table></section>
-    <p class="muted" style="margin:0;font-size:13px">福稻純糙米清酒依法不在網路販售，請不要上架。商品照片請填完整網址；照片放在網站的 assets/img 資料夾時，網址是 https://patty3190.github.io/theblessingrice/assets/img/檔名.jpg。</p>`;
+    <p class="muted" style="margin:0;font-size:13px">福稻純糙米清酒依法不在網路販售，請不要上架。商品照片按「上傳」從電腦或手機選照片就好，會自動縮小；建議用正方形、白底的照片。沒上傳的話，會使用網站內建的照片。</p>`;
   }
   function rowData(tr) {
     const d = {};
@@ -624,6 +636,7 @@
     else if (d.saveprod) saveProduct(d.saveprod);
     else if (d.delgift) deleteGift(d.delgift);
     else if (d.deladm) delAdmin(d.deladm);
+    else if (d.clearimg) clearImage(d.clearimg);
     else if (d.gsw || d.nsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
