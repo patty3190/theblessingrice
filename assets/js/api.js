@@ -49,7 +49,6 @@
     return m;
   }
   function lineUrl(s) {
-    if (s.line_url) return s.line_url;
     const id = String(s.line_id || '').trim();
     return 'https://line.me/R/ti/p/' + encodeURIComponent(id.startsWith('@') ? id : '@' + id);
   }

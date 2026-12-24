@@ -15,7 +15,6 @@
   const subtotal = () => lines().reduce((a, l) => a + l.p.price * l.qty, 0);
 
   function lineLink() {
-    if (settings.line_url) return settings.line_url;
     const id = (settings.line_id || '').trim();
     if (!id || id.startsWith('[')) return '#contact';
     return 'https://line.me/R/ti/p/' + encodeURIComponent(id.startsWith('@') ? id : '@' + id);

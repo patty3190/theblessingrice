@@ -473,7 +473,8 @@
         <p class="muted" style="font-size:13px;margin:0 0 6px">填了 LIFF ID 後，客人從 LINE 圖文選單點進官網下單，訂單會記下他的 LINE 名稱。圖文選單的連結請設成 https://liff.line.me/你的LIFF ID</p>
         <div class="grid2">${inp('liff_id', 'LIFF ID（例：2001234567-AbCdEfGh）')}</div></section>
       <section class="card" style="padding:4px 20px 16px"><h2 style="font-size:18px">聯絡資訊（顯示在網站下方）</h2>
-        <div class="grid2">${inp('line_id', 'LINE 官方帳號 ID（例：@fuyundao）')}${inp('line_url', 'LINE 加好友連結（選填）')}${inp('phone', '電話')}${inp('email', 'Email')}</div></section>
+        <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${inp('line_id', 'LINE 官方帳號 ID')}${inp('phone', '電話')}${inp('email', 'Email', 'email')}</div>
+        <p class="muted" style="font-size:13px;margin:8px 0 0">LINE ID 要含 @，例如 @348dlbqj；網站上的 LINE 按鈕會自動用這個 ID 產生加好友連結。</p></section>
       <div class="err" id="sErr" hidden></div>
       <button class="btn dark" type="submit" style="align-self:flex-start;min-height:48px;padding:0 28px">儲存設定</button>
     </form>`;
