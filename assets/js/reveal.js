@@ -4,7 +4,7 @@
   document.documentElement.classList.add('rv-on');
   const SEL = [
     '.section .eyebrow', '.section .h2', '.section .prose', '.section .lead-dark', '.gift-desc',
-    '.story-photo', '.years', '.sake-tag', '.steps > div', '.award-cards > div', '#award .wrap > div:first-child',
+    '.sake-tag', '.steps > div', '.award-cards > div', '#award .wrap > div:first-child',
     '.q-card', '.series-head', '.prod', '.sake-card', '#sake .wrap > *', '.cta .wrap > *', '.filters'
   ].join(',');
   const io = new IntersectionObserver((es) => {
@@ -23,14 +23,16 @@
     });
   }
   scan(document);
-  // 年數卡：翻到正面後，每 5 秒自動再轉一圈（不在畫面上或分頁沒開著時不轉）
+  // 年數卡：一開始就顯示正面；一滑到就立刻轉一圈，之後每 5 秒再轉（不在畫面上或分頁沒開著時不轉）
   const yc = document.querySelector('.years');
   if (yc) {
     let seen = false;
-    new IntersectionObserver((es) => { seen = es[0].isIntersecting; }).observe(yc);
-    setInterval(() => {
-      if (seen && !document.hidden && yc.classList.contains('in') && !yc.classList.contains('spin')) yc.classList.add('spin');
-    }, 5000);
+    const spin = () => { if (!yc.classList.contains('spin')) yc.classList.add('spin'); };
+    new IntersectionObserver((es) => {
+      seen = es[0].isIntersecting;
+      if (seen && !yc.classList.contains('in')) { yc.classList.add('in'); spin(); }
+    }, { threshold: 0.3 }).observe(yc);
+    setInterval(() => { if (seen && !document.hidden && yc.classList.contains('in')) spin(); }, 5000);
     yc.addEventListener('animationend', (e) => { if (e.animationName === 'yrSpin') yc.classList.remove('spin'); });
   }
   // 商品、禮盒是載入後才畫出來的，畫好再補上

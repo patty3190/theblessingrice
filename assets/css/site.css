@@ -276,8 +276,8 @@ button{cursor:pointer}
 .rv-on .years.rv.in::after{opacity:1}
 @keyframes yrFlip{from{transform:perspective(900px) rotateY(180deg)}to{transform:perspective(900px) rotateY(0)}}
 @keyframes yrFlipFace{0%,50%{opacity:0}50.1%,100%{opacity:1}}
-.years.spin,.rv-on .years.rv.in.spin{animation:yrSpin 1.2s ease-in-out both}
-.years.spin > *,.rv-on .years.rv.in.spin > *{animation:yrSpinFace 1.2s linear both}
+.years.spin{animation:yrSpin 1s ease-in-out both}
+.years.spin > *{animation:yrSpinFace 1s linear both}
 @keyframes yrSpin{from{transform:perspective(900px) rotateY(0)}to{transform:perspective(900px) rotateY(360deg)}}
 @keyframes yrSpinFace{0%,33%{opacity:1}33.1%,67%{opacity:0}67.1%,100%{opacity:1}}  /* 配合 ease-in-out：約 1/3、2/3 時轉到側面 */
 @media (prefers-reduced-motion:reduce){.years.spin,.years.spin > *{animation:none!important}.years .shine{color:#E9C46A;background:none;-webkit-background-clip:border-box;background-clip:border-box}}
