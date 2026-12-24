@@ -254,10 +254,10 @@
     ${P.map((p) => `<tr data-row="${p.id}">
       <td style="padding-left:14px"><input class="in" data-k="sort" type="number" value="${p.sort}" style="width:64px"></td>
       <td><input class="in" data-k="name" value="${esc(p.name)}" style="min-width:160px"></td>
-      <td><input class="in" data-k="spec" value="${esc(p.spec)}" style="width:110px"></td>
+      <td><input class="in" data-k="spec" value="${esc(p.spec)}" style="width:74px"></td>
       <td><input class="in" data-k="category" value="${esc(p.category)}" style="width:80px"></td>
-      <td><input class="in" data-k="price" type="number" min="0" value="${p.price}" style="width:90px"></td>
-      <td><input class="in" data-k="stock" type="number" min="0" value="${p.stock}" style="width:80px;${p.stock < 10 ? 'color:#8A3A00;font-weight:700' : ''}"></td>
+      <td><input class="in num3" data-k="price" type="number" min="0" inputmode="numeric" value="${p.price}"></td>
+      <td><input class="in num3" data-k="stock" type="number" min="0" inputmode="numeric" value="${p.stock}" style="${p.stock < 10 ? 'color:#8A3A00;font-weight:700' : ''}"></td>
       <td><input type="checkbox" data-k="award" ${p.award ? 'checked' : ''} aria-label="Great Taste 得獎標"></td>
       <td><input type="checkbox" data-k="active" ${p.active ? 'checked' : ''} aria-label="上架"></td>
       <td><div style="display:flex;align-items:center;gap:8px">
