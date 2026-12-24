@@ -9,4 +9,9 @@ grant select on public.settings, public.products to anon;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
+-- 伺服器程式（notify-order 寄通知信時要讀訂單）用的 service_role：Supabase 舊專案預設就有，新專案要補
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 select 'ok' as result;
