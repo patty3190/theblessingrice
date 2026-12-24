@@ -50,7 +50,7 @@
     const buy = p.price > 0 && p.stock > 0;
     return `<article class="prod">
         <div class="pic">${imgOf(p) ? `<img src="${esc(imgOf(p))}" alt="${esc(p.name)} ${esc(p.spec)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`}
-        ${p.award ? '<span class="tag">Great Taste 一星</span>' : ''}</div>
+        ${p.award ? '<span class="tag"><i aria-hidden="true">★</i>Great Taste 一星</span>' : ''}</div>
         <div class="body">
           <h3 class="serif">${esc(p.name)}</h3>
           <p class="spec">${esc(p.spec)}</p>
