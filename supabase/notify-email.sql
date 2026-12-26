@@ -27,6 +27,7 @@ declare
   v_url text;
   v_body jsonb;
 begin
+  if current_setting('fy.restoring', true) = '1' then return new; end if;  -- 從備份還原時不寄信
   select email_hook_url into v_url from public.notify_config where id = 1;
   if coalesce(trim(v_url), '') = '' then return new; end if;
   select to_jsonb(new) || jsonb_build_object('items', coalesce(jsonb_agg(jsonb_build_object('name', i.name, 'spec', i.spec, 'price', i.price, 'qty', i.qty) order by i.id), '[]'::jsonb))

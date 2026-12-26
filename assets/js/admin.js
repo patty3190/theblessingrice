@@ -83,9 +83,9 @@
   async function refresh() { try { await loadAll(); render(); toast('已更新'); } catch (e) { /* toast shown */ } }
 
   // ---------- 外框 ----------
-  const NAV = [['orders', '訂單管理'], ['products', '商品與庫存'], ['gifts', '禮盒專區'], ['news', '最新消息'], ['customers', '顧客名單'], ['reports', '銷售報表'], ['settings', '運送與金流設定']];
+  const NAV = [['orders', '訂單管理'], ['products', '商品與庫存'], ['gifts', '禮盒專區'], ['news', '最新消息'], ['customers', '顧客名單'], ['reports', '銷售報表'], ['settings', '運送與金流設定'], ['backup', '備份與還原']];
   function render() {
-    const pages = { orders: pageOrders, products: pageProducts, gifts: pageGifts, news: pageNews, customers: pageCustomers, reports: pageReports, settings: pageSettings };
+    const pages = { orders: pageOrders, products: pageProducts, gifts: pageGifts, news: pageNews, customers: pageCustomers, reports: pageReports, settings: pageSettings, backup: pageBackup };
     root.innerHTML = `<div class="app"><aside>
       <div class="brand"><img src="../assets/img/brand/logo-mark.png" width="26" height="38" alt="">
       <div style="line-height:1.2"><div class="serif" style="font-weight:900;font-size:18px;letter-spacing:.1em;color:#F6F0E4">福運稻</div><div style="font-size:12px;color:#B8AF9C">商家後台</div></div></div>
@@ -331,6 +331,113 @@
       <button class="btn dark" data-act="saveNews" style="margin-top:12px">儲存</button></section>
     <section class="card" style="padding:4px 20px 18px"><h2 style="font-size:18px;margin-bottom:4px">預覽</h2><p class="muted" style="font-size:13px;margin:0 0 10px">官網最上方的跑馬燈，邊打字邊更新（還沒按儲存也看得到）。</p>
       <iframe id="newsPrev" title="官網預覽" style="width:100%;border:1px solid #E2D9C8;border-radius:10px;background:#F6F0E4;display:block;height:64px"></iframe></section>`;
+  }
+  // ========== 備份與還原（Excel） ==========
+  const BK_SHEETS = [['orders', '訂單'], ['order_items', '訂單明細'], ['products', '商品'], ['settings', '設定']];
+  let xlsxLib = null;
+  function loadXlsx() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxLib) xlsxLib = new Promise((ok, no) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxLib = null; no(new Error('Excel 工具載入失敗，請檢查網路後再試一次')); };
+      document.head.appendChild(sc);
+    });
+    return xlsxLib;
+  }
+  async function fetchAllRows(table) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from(table).select('*').order('id').range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  }
+  function stamp() {
+    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`;
+  }
+  async function downloadBackup(prefix) {
+    const X = await loadXlsx();
+    const data = {};
+    for (const [t] of BK_SHEETS) data[t] = await fetchAllRows(t);
+    const wb = X.utils.book_new();
+    const info = [['福運稻官網備份'], ['備份時間', new Date().toLocaleString('zh-TW')],
+      ['訂單', data.orders.length + ' 筆'], ['訂單明細', data.order_items.length + ' 筆'], ['商品', data.products.length + ' 筆'], [],
+      ['這個檔案可以在後台「備份與還原」匯入，把資料救回來。'], ['請不要修改其他分頁的內容或欄位名稱，改了可能無法還原。'], ['商品照片不在檔案裡（照片另外存在 Supabase Storage）。']];
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(info), '說明');
+    for (const [t, name] of BK_SHEETS) {
+      const rows = data[t].map((r) => { const o = {}; for (const k in r) o[k] = r[k] === null ? '' : (typeof r[k] === 'object' ? JSON.stringify(r[k]) : r[k]); return o; });
+      const ws = rows.length ? X.utils.json_to_sheet(rows) : X.utils.aoa_to_sheet([['id']]);
+      X.utils.book_append_sheet(wb, ws, name);
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = `${prefix}_${stamp()}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    return data;
+  }
+  function pageBackup() {
+    return `<div class="head"><div><h1 class="serif">備份與還原</h1><p class="sub">把訂單、商品和店家設定存成一個 Excel 檔。資料不小心被刪掉或改壞時，可以用這個檔救回來。</p></div></div>
+    <section class="card" style="padding:4px 20px 18px">
+      <h2 style="font-size:18px;margin-bottom:4px">下載備份</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 12px">目前有 ${st.orders.length} 筆訂單、${st.products.length} 個商品。建議每週下載一次，存在電腦或雲端硬碟。</p>
+      <button class="btn dark" data-act="bkExport">下載 Excel 備份</button>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">檔案裡有：訂單、訂單明細、商品（含價格與庫存）、店家設定。商品照片不在檔案裡。</p></section>
+    <section class="card" style="padding:4px 20px 18px">
+      <h2 style="font-size:18px;margin-bottom:4px">從備份還原</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 12px">選一個之前下載的備份檔。還原前會先自動下載一份「現在的資料」，萬一還原錯了還能再救回來。還原時不會寄新訂單通知信，也不會重新扣庫存。</p>
+      <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">選擇備份檔（.xlsx）<input type="file" id="bkFile" accept=".xlsx" hidden></label>
+      <div id="bkPick" style="margin-top:12px"></div></section>`;
+  }
+  let bkData = null;
+  async function bkExport() {
+    try { toast('正在準備備份檔…'); const d = await downloadBackup('福運稻備份'); toast(`已下載：${d.orders.length} 筆訂單、${d.products.length} 個商品`); }
+    catch (e) { toast(errMsg(e)); }
+  }
+  async function bkRead(file) {
+    const box = document.getElementById('bkPick'); bkData = null;
+    if (!file) return;
+    try {
+      const X = await loadXlsx();
+      const wb = X.read(await file.arrayBuffer());
+      const miss = BK_SHEETS.filter(([, n]) => !wb.Sheets[n]).map(([, n]) => n);
+      if (miss.length) throw new Error(`這個檔案不是福運稻的備份檔（缺少分頁：${miss.join('、')}）`);
+      bkData = {};
+      for (const [t, n] of BK_SHEETS) bkData[t] = X.utils.sheet_to_json(wb.Sheets[n], { defval: '' }).filter((r) => r.id !== '' && r.id != null);
+      box.innerHTML = `<div class="card" style="padding:14px 16px;background:#F6F0E4">
+        <b>${esc(file.name)}</b><div class="muted" style="font-size:14px;margin-top:4px">裡面有 ${bkData.orders.length} 筆訂單、${bkData.order_items.length} 筆訂單明細、${bkData.products.length} 個商品。</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin:14px 0">
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="radio" name="bkMode" value="add" checked style="margin-top:4px"><span><b>只補回不見的資料（建議）</b><br><span class="muted" style="font-size:13px">現在的訂單、價格、庫存都不動，只把被刪掉的訂單或商品加回來。</span></span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="radio" name="bkMode" value="over" style="margin-top:4px"><span><b>以備份檔為準覆蓋</b><br><span class="muted" style="font-size:13px">檔案裡有的訂單、商品、店家設定，全部改回備份當時的樣子（包含庫存和訂單狀態）。備份之後才新增的訂單會保留。</span></span></label>
+        </div>
+        <button class="btn dark" data-act="bkRestore">開始還原</button></div>`;
+    } catch (e) { box.innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; }
+  }
+  async function bkRestore() {
+    if (!bkData) return;
+    const over = document.querySelector('input[name="bkMode"]:checked').value === 'over';
+    if (!confirm(over ? '確定要以備份檔為準覆蓋嗎？\n訂單狀態、商品價格、庫存、店家設定都會改回備份當時的樣子。\n（會先自動下載一份現在的資料）' : '確定要把不見的資料補回來嗎？\n（會先自動下載一份現在的資料）')) return;
+    const btn = document.querySelector('[data-act="bkRestore"]'); btn.disabled = true; btn.textContent = '還原中…';
+    try {
+      await downloadBackup('還原前自動備份');
+      const { data, error } = await sb.rpc('restore_backup', { p_data: bkData, p_overwrite: over });
+      if (error) throw error;
+      const L = { orders: '訂單', order_items: '訂單明細', products: '商品', settings: '店家設定' };
+      const lines = Object.keys(L).filter((k) => data[k]).map((k) => {
+        const r = data[k], parts = [];
+        if (r.added) parts.push(`補回 ${r.added}`); if (r.updated) parts.push(`覆蓋 ${r.updated}`);
+        if (r.skipped) parts.push(`${over ? '略過' : '已存在'} ${r.skipped}`);
+        return `<li>${L[k]}：${parts.join('、') || '沒有變動'}${r.errors && r.errors.length ? `<div class="muted" style="font-size:13px">有問題的資料：${r.errors.map(esc).join('；')}</div>` : ''}</li>`;
+      });
+      await loadAll(); render();
+      document.getElementById('bkPick').innerHTML = `<div class="card" style="padding:14px 16px;background:#EEF4E6"><b>還原完成</b><ul style="margin:8px 0 0;padding-left:20px;line-height:1.8">${lines.join('')}</ul></div>`;
+      toast('還原完成');
+    } catch (e) {
+      btn.disabled = false; btn.textContent = '開始還原';
+      toast(/Could not find the function|restore_backup/.test(errMsg(e)) ? '請先在 Supabase 重新執行最新的 setup-all.sql，才能還原' : errMsg(e));
+    }
   }
   async function saveNews() {
     const on = document.querySelector('[data-nsw]').classList.contains('on');
@@ -640,11 +747,11 @@
     else if (d.gsw || d.nsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, addAdmin, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, addAdmin, bkExport, bkRestore, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });
-  document.addEventListener('change', (e) => { const i = e.target.closest('[data-upload]'); if (i) uploadImage(i.dataset.upload, i.files[0]); });
+  document.addEventListener('change', (e) => { const i = e.target.closest('[data-upload]'); if (i) uploadImage(i.dataset.upload, i.files[0]); if (e.target.id === 'bkFile') bkRead(e.target.files[0]); });
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
   boot().catch((e) => loginView(errMsg(e)));

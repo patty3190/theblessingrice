@@ -1,6 +1,6 @@
 -- 福運稻網站：全新 Supabase 專案一次設定（自動產生，請勿手改；改原始檔後跑 tools/build-setup-all.py）
 -- 用法：Supabase → SQL Editor → New query，貼上整份，按 Run。可以重複執行，不會刪資料。
--- 包含：資料表與下單規則、禮盒專區＋照片空間、最新消息跑馬燈、新訂單 Email 通知（https://htveggekcjyavebvsqov.supabase.co）、後台 Google 登入名單。
+-- 包含：資料表與下單規則、禮盒專區＋照片空間、最新消息跑馬燈、新訂單 Email 通知（https://htveggekcjyavebvsqov.supabase.co）、後台 Google 登入名單、備份還原。
 
 -- ======================================================
 -- 來源：supabase/schema.sql
@@ -249,6 +249,7 @@ end $$;
 create or replace function public.orders_on_update() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if current_setting('fy.restoring', true) = '1' then return new; end if;  -- 從備份還原時保留檔案裡的內容，不動庫存
   new.updated_at := now();
   if new.status = 'paid' and old.status = 'unpaid' and new.paid_at is null then new.paid_at := now(); end if;
   if new.status = 'shipped' and old.status <> 'shipped' and new.shipped_at is null then new.shipped_at := now(); end if;
@@ -363,6 +364,7 @@ declare
   v_url text;
   v_body jsonb;
 begin
+  if current_setting('fy.restoring', true) = '1' then return new; end if;  -- 從備份還原時不寄信
   select email_hook_url into v_url from public.notify_config where id = 1;
   if coalesce(trim(v_url), '') = '' then return new; end if;
   select to_jsonb(new) || jsonb_build_object('items', coalesce(jsonb_agg(jsonb_build_object('name', i.name, 'spec', i.spec, 'price', i.price, 'qty', i.qty) order by i.id), '[]'::jsonb))
@@ -451,6 +453,83 @@ create constraint trigger admin_emails_keep_one after delete on public.admin_ema
 insert into public.admin_emails (email)
 select lower(u.email) from public.admins a join auth.users u on u.id = a.user_id where u.email is not null
 on conflict do nothing;
+
+-- ======================================================
+-- 來源：supabase/update-backup.sql
+-- ======================================================
+-- 2026-12-26 追加：後台「備份與還原」用的還原函式
+-- 用法：已併入 setup-all.sql；重新跑一次 setup-all.sql 即可（可以重複執行）。
+-- restore_backup(資料, 是否覆蓋)：
+--   覆蓋 = false：只補回資料庫裡沒有的資料（用 id 判斷），現有資料完全不動。
+--   覆蓋 = true ：同一個 id 的資料改成備份檔的內容；備份檔沒有的資料不會被刪掉。
+-- 還原時不寄新訂單通知信、不重新扣或加庫存（見 orders_on_update / notify_new_order 開頭的 fy.restoring）。
+-- 只有管理員可以執行。
+
+-- 把一列資料整理成資料表能接受的樣子：只留資料表有的欄位；非文字欄位的空字串當成「沒有值」
+create or replace function public._restore_clean(p_table text, p_row jsonb)
+returns jsonb language sql stable set search_path = public as $$
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+  from jsonb_each(p_row) e
+  join information_schema.columns c on c.table_schema = 'public' and c.table_name = p_table and c.column_name = e.key
+  where not (e.value = 'null'::jsonb or (e.value = to_jsonb(''::text) and c.data_type <> 'text'));
+$$;
+
+create or replace function public._restore_table(p_table text, p_rows jsonb, p_overwrite boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  r jsonb; c jsonb; cols text; sets text; n_add int := 0; n_upd int := 0; n_skip int := 0; errs text[] := '{}'; k int;
+begin
+  for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
+    c := public._restore_clean(p_table, r);
+    if not (c ? 'id') then n_skip := n_skip + 1; continue; end if;
+    begin
+      select string_agg(format('%I', key), ',') into cols from jsonb_object_keys(c) key;
+      execute format('insert into public.%I (%s) overriding system value select %s from jsonb_populate_record(null::public.%I, $1) on conflict (id) do nothing',
+        p_table, cols, cols, p_table) using c;
+      get diagnostics k = row_count;
+      if k > 0 then n_add := n_add + 1;
+      elsif p_overwrite then
+        select string_agg(format('%I = x.%I', key, key), ',') into sets from jsonb_object_keys(c) key where key <> 'id';
+        if sets is not null then
+          execute format('update public.%I t set %s from jsonb_populate_record(null::public.%I, $1) x where t.id = x.id', p_table, sets, p_table) using c;
+          n_upd := n_upd + 1;
+        end if;
+      else n_skip := n_skip + 1;
+      end if;
+    exception when others then
+      n_skip := n_skip + 1;
+      if coalesce(array_length(errs, 1), 0) < 5 then errs := errs || (coalesce(c->>'order_no', c->>'name', c->>'id') || '：' || sqlerrm); end if;
+    end;
+  end loop;
+  return jsonb_build_object('added', n_add, 'updated', n_upd, 'skipped', n_skip, 'errors', to_jsonb(errs));
+end $$;
+
+create or replace function public.restore_backup(p_data jsonb, p_overwrite boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare res jsonb := '{}'::jsonb; s jsonb;
+begin
+  if not public.is_admin() then raise exception '只有管理員可以還原備份'; end if;
+  perform set_config('fy.restoring', '1', true);
+  res := res || jsonb_build_object('products', public._restore_table('products', p_data->'products', p_overwrite));
+  res := res || jsonb_build_object('orders', public._restore_table('orders', p_data->'orders', p_overwrite));
+  res := res || jsonb_build_object('order_items', public._restore_table('order_items', p_data->'order_items', p_overwrite));
+  -- 編號接續到目前最大值，之後新增的商品、明細才不會撞號
+  perform setval(pg_get_serial_sequence('public.products', 'id'), greatest(1, (select coalesce(max(id), 1) from public.products)));
+  perform setval(pg_get_serial_sequence('public.order_items', 'id'), greatest(1, (select coalesce(max(id), 1) from public.order_items)));
+  -- 店家設定只有在「覆蓋」時才還原
+  s := p_data->'settings'->0;
+  if p_overwrite and s is not null then
+    s := (public._restore_clean('settings', s) - 'id') || '{"id":1}'::jsonb;
+    res := res || jsonb_build_object('settings', public._restore_table('settings', jsonb_build_array(s), true));
+  end if;
+  perform set_config('fy.restoring', '', true);
+  return res;
+end $$;
+
+revoke all on function public._restore_clean(text, jsonb) from public, anon, authenticated;
+revoke all on function public._restore_table(text, jsonb, boolean) from public, anon, authenticated;
+revoke all on function public.restore_backup(jsonb, boolean) from public, anon;
+grant execute on function public.restore_backup(jsonb, boolean) to authenticated;
 
 -- ======================================================
 -- 來源：supabase/grants.sql

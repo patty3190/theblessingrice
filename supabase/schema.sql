@@ -242,6 +242,7 @@ end $$;
 create or replace function public.orders_on_update() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if current_setting('fy.restoring', true) = '1' then return new; end if;  -- 從備份還原時保留檔案裡的內容，不動庫存
   new.updated_at := now();
   if new.status = 'paid' and old.status = 'unpaid' and new.paid_at is null then new.paid_at := now(); end if;
   if new.status = 'shipped' and old.status <> 'shipped' and new.shipped_at is null then new.shipped_at := now(); end if;
