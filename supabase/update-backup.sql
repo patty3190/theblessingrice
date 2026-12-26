@@ -71,3 +71,44 @@ revoke all on function public._restore_clean(text, jsonb) from public, anon, aut
 revoke all on function public._restore_table(text, jsonb, boolean) from public, anon, authenticated;
 revoke all on function public.restore_backup(jsonb, boolean) from public, anon;
 grant execute on function public.restore_backup(jsonb, boolean) to authenticated;
+
+-- ========== Google 試算表每日備份 ==========
+-- 試算表裡的小程式用一把「只能讀備份資料」的金鑰呼叫 backup_export，拿不到其他權限、也不能改任何資料。
+-- 金鑰只有管理員在後台看得到，可以隨時在後台重新產生（舊的立刻失效）。
+create table if not exists public.backup_config (
+  id int primary key default 1 check (id = 1),
+  token text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  last_export_at timestamptz
+);
+insert into public.backup_config (id) values (1) on conflict (id) do nothing;
+alter table public.backup_config enable row level security;
+drop policy if exists backup_config_admin on public.backup_config;
+create policy backup_config_admin on public.backup_config for select to authenticated using (public.is_admin());
+
+create or replace function public.backup_export(p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(p_token, '') = '' or not exists (select 1 from public.backup_config where id = 1 and token = p_token) then
+    raise exception '備份金鑰不對，請到後台「備份與還原」重新複製程式';
+  end if;
+  update public.backup_config set last_export_at = now() where id = 1;
+  return jsonb_build_object(
+    'orders', coalesce((select jsonb_agg(to_jsonb(o) order by o.created_at) from public.orders o), '[]'::jsonb),
+    'order_items', coalesce((select jsonb_agg(to_jsonb(i) order by i.id) from public.order_items i), '[]'::jsonb),
+    'products', coalesce((select jsonb_agg(to_jsonb(p) order by p.id) from public.products p), '[]'::jsonb),
+    'settings', coalesce((select jsonb_agg(to_jsonb(s)) from public.settings s), '[]'::jsonb));
+end $$;
+
+create or replace function public.backup_new_token()
+returns text language plpgsql security definer set search_path = public as $$
+declare t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+  if not public.is_admin() then raise exception '只有管理員可以重新產生金鑰'; end if;
+  update public.backup_config set token = t where id = 1;
+  return t;
+end $$;
+
+revoke all on function public.backup_export(text) from public;
+grant execute on function public.backup_export(text) to anon, authenticated;
+revoke all on function public.backup_new_token() from public, anon;
+grant execute on function public.backup_new_token() to authenticated;

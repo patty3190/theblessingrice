@@ -93,6 +93,7 @@
       <div class="side-foot"><span>${esc(st.user.email)}</span>${(st.user.app_metadata || {}).provider === 'email' ? '<button data-act="pwd">修改密碼</button>' : ''}<button data-act="logout">登出</button><a href="../index.html" target="_blank" style="color:#F2C27A">查看前台 ↗</a></div>
     </aside><main id="main">${pages[st.page]()}</main></div>`;
     bindPage();
+    if (st.page === 'backup') loadGs();
   }
 
   // ---------- 訂單 ----------
@@ -389,7 +390,35 @@
       <h2 style="font-size:18px;margin-bottom:4px">從備份還原</h2>
       <p class="muted" style="font-size:14px;margin:0 0 12px">選一個之前下載的備份檔。還原前會先自動下載一份「現在的資料」，萬一還原錯了還能再救回來。還原時不會寄新訂單通知信，也不會重新扣庫存。</p>
       <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">選擇備份檔（.xlsx）<input type="file" id="bkFile" accept=".xlsx" hidden></label>
-      <div id="bkPick" style="margin-top:12px"></div></section>`;
+      <div id="bkPick" style="margin-top:12px"></div></section>
+    <section class="card" style="padding:4px 20px 18px" id="gsBox">
+      <h2 style="font-size:18px;margin-bottom:4px">每天自動備份到 Google 試算表</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 12px">設定一次之後，每天凌晨會自動把訂單、商品、設定和顧客名單抄到店家的 Google 試算表，並在雲端硬碟「福運稻每日備份」資料夾留 30 天的每日副本。要救資料時，把試算表下載成 Excel，再用上面的「從備份還原」。</p>
+      <div id="gsInfo" class="muted" style="font-size:14px">讀取中…</div></section>`;
+  }
+  let gsCode = '';
+  async function loadGs() {
+    const box = document.getElementById('gsInfo'); if (!box) return;
+    const { data, error } = await sb.from('backup_config').select('token,last_export_at').eq('id', 1).maybeSingle();
+    if (error || !data) { box.innerHTML = '<div class="err">請先在 Supabase 重新執行最新的 setup-all.sql，才能設定 Google 試算表備份。</div>'; return; }
+    try {
+      const r = await fetch('../tools/google-sheet-backup.gs', { cache: 'no-store' });
+      if (!r.ok) throw new Error();
+      gsCode = (await r.text()).replace('__URL__', window.FY_CONFIG.SUPABASE_URL).replace('__KEY__', window.FY_CONFIG.SUPABASE_ANON_KEY).replace('__TOKEN__', data.token);
+    } catch (e) { box.innerHTML = '<div class="err">程式範本讀取失敗，請重新整理頁面再試一次。</div>'; return; }
+    box.innerHTML = `<div style="margin-bottom:10px">上次自動備份：<b>${data.last_export_at ? new Date(data.last_export_at).toLocaleString('zh-TW') : '還沒有'}</b></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" data-act="gsCopy">複製試算表程式</button><button class="btn" data-act="gsNewToken">重新產生備份金鑰</button></div>
+      <p style="font-size:13px;margin:10px 0 0">程式裡有一把「只能讀備份資料」的金鑰，不能改官網任何東西。試算表請不要分享給不需要的人（裡面有顧客資料）。如果懷疑金鑰外流，按「重新產生備份金鑰」，再把新的程式貼到試算表一次。</p>`;
+  }
+  async function gsCopy() {
+    try { await navigator.clipboard.writeText(gsCode); toast('已複製，請到試算表的 Apps Script 貼上'); }
+    catch (e) { modalBox.innerHTML = `<div class="row" style="align-items:center"><h2 style="margin:0">試算表程式</h2><button class="btn" data-act="closeModal">關閉</button></div><p class="muted" style="font-size:14px">請全選下面的文字並複製。</p><textarea class="in" rows="16" style="width:100%;font-family:monospace;font-size:12px" readonly>${esc(gsCode)}</textarea>`; modal.classList.add('open'); }
+  }
+  async function gsNewToken() {
+    if (!confirm('確定要重新產生備份金鑰嗎？\n舊的金鑰會立刻失效，要把新的程式重新貼到試算表一次，否則每天的自動備份會停止。')) return;
+    const { error } = await sb.rpc('backup_new_token');
+    if (error) return toast(errMsg(error));
+    toast('已產生新金鑰，請按「複製試算表程式」並重新貼到試算表'); loadGs();
   }
   let bkData = null;
   async function bkExport() {
@@ -747,7 +776,7 @@
     else if (d.gsw || d.nsw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.sw) { b.classList.toggle('on'); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); }
     else if (d.act) ({
-      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, addAdmin, bkExport, bkRestore, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
+      logout, pwd: pwdModal, refresh, saveHook, testHook, newGift, saveGiftCfg, saveNews, addAdmin, bkExport, bkRestore, gsCopy, gsNewToken, csv: exportCsv, newOrder: newOrderModal, saveOrder, newProduct,
       print: () => window.print(), closeModal: () => modal.classList.remove('open')
     }[d.act] || (() => {}))();
   });
